@@ -5,6 +5,16 @@
 
 package meteordevelopment.meteorclient.utils.misc;
 
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import java.util.Map;
+import net.minecraft.server.ServerLinks;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.world.level.Level;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import com.mojang.authlib.GameProfile;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.utils.PreInit;
@@ -47,27 +57,28 @@ public class FakeClientPlayer {
                         null,
                         new GameProfile(mc.getUser().getProfileId(), mc.getUser().getName()),
                         null,
-                        null,
-                        null,
+                        RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY),
+                        FeatureFlags.DEFAULT_FLAGS,
                         null,
                         mc.getCurrentServer(),
                         null,
+                        Map.of(),
                         null,
-                        null,
-                        null,
-                        null,
-                        null,
-                        false)
+                        Map.of(),
+                        ServerLinks.EMPTY,
+                        Map.of(),
+                        false,
+                        SuggestionBox.EMPTY)
                     ),
                     new ClientLevel.ClientLevelData(Difficulty.NORMAL, false, false),
-                    world.dimension(),
-                    world.dimensionTypeRegistration(),
+                    Level.OVERWORLD,
+                    VanillaRegistries.createWorldLookup()
+                        .lookupOrThrow(Registries.DIMENSION_TYPE)
+                        .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                     1,
                     1,
                     null,
-                    false,
-                    0,
-                    world.getSeaLevel()
+                    63
                 );
             }
 

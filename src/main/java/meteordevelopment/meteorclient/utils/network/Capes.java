@@ -5,12 +5,11 @@
 
 package meteordevelopment.meteorclient.utils.network;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.world.TickEvent;
 import meteordevelopment.meteorclient.utils.PreInit;
 import meteordevelopment.orbit.EventHandler;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.Base64TextureProvider2d;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
@@ -122,7 +121,7 @@ public class Capes {
         private boolean downloaded;
         private boolean downloading;
 
-        private NativeImage img;
+        private byte[] img;
 
         private int retryTimer;
 
@@ -160,7 +159,9 @@ public class Capes {
                         }
                     }
 
-                    img = NativeImage.read(in);
+                    try (in) {
+                        img = in.readAllBytes();
+                    }
 
                     synchronized (TO_REGISTER) {
                         TO_REGISTER.add(this);
@@ -172,7 +173,7 @@ public class Capes {
         }
 
         public void register() {
-            mc.getTextureManager().register(identifier, new DynamicTexture(null, img));
+            mc.getTextureManager().registerProvider(identifier, new Base64TextureProvider2d(Base64.getEncoder().encodeToString(img)));
             img = null;
 
             downloading = false;

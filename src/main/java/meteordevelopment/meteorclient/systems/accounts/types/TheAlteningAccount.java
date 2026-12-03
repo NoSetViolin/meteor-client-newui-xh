@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.accounts.types;
 
+import net.minecraft.SharedConstants;
 import com.mojang.authlib.Environment;
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
 import com.mojang.util.UndashedUuid;
@@ -24,7 +25,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class TheAlteningAccount extends Account<TheAlteningAccount> implements TokenAccount {
     private static final Environment ENVIRONMENT = new Environment("thealtening.com", "The Altening"); // todo figure this out
-    private static final MinecraftServicesDiscoveryService SERVICE = MinecraftServicesDiscoveryService.create(mc.getProxy(), true, ENVIRONMENT);
+    private static final MinecraftServicesDiscoveryService SERVICE = MinecraftServicesDiscoveryService.create(mc.getProxy(), true, ENVIRONMENT, SharedConstants.getCurrentVersion().id());
     private String token;
     private String accessToken;
 

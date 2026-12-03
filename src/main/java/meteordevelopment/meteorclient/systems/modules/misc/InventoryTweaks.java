@@ -321,7 +321,8 @@ public class InventoryTweaks extends Module {
             else InvUtils.click().slot(empty.slot());
         }
 
-        Slot focusedSlot = ((AbstractContainerScreenAccessor) screen).meteor$getHoveredSlot();
+        var focusedWidget = ((AbstractContainerScreenAccessor) screen).meteor$getHoveredSlotWidget();
+        Slot focusedSlot = focusedWidget == null ? null : focusedWidget.slot();
         if (focusedSlot == null) return false;
 
         sorter = new InventorySorter(screen, focusedSlot);

@@ -14,7 +14,7 @@ import meteordevelopment.meteorclient.pathing.PathManagers;
 import meteordevelopment.meteorclient.utils.PostInit;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.CommandBuildContext;
 
 import java.util.ArrayList;
@@ -25,7 +25,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class Commands {
     public static final List<Command> COMMANDS = new ArrayList<>();
-    public static CommandDispatcher<ClientSuggestionProvider> DISPATCHER = new CommandDispatcher<>();
+    public static CommandDispatcher<SuggestionContext> DISPATCHER = new CommandDispatcher<>();
 
     @PostInit(dependencies = PathManagers.class)
     public static void init() {
@@ -113,7 +113,7 @@ public class Commands {
     @EventHandler
     private static void onJoin(GameJoinedEvent event) {
         ClientPacketListener networkHandler = mc.getConnection();
-        Command.REGISTRY_ACCESS = CommandBuildContext.simple(networkHandler.registryAccess(), networkHandler.enabledFeatures());
+        Command.REGISTRY_ACCESS = CommandBuildContext.simple(networkHandler.enabledFeatures());
 
         DISPATCHER = new CommandDispatcher<>();
         for (Command command : COMMANDS) {

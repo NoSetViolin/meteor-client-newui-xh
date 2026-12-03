@@ -80,7 +80,6 @@ dependencies {
     modInclude(fabricApi.module("fabric-resource-loader-v1", fapiVersion))
 
     // Compat fixes
-    compileOnly(fabricApi.module("fabric-renderer-indigo", fapiVersion))
     compileOnly(libs.sodium) { isTransitive = false }
     compileOnly(libs.lithium) { isTransitive = false }
     compileOnly(libs.iris) { isTransitive = false }
@@ -143,30 +142,6 @@ loom {
     accessWidenerPath = file("src/main/resources/meteor-client.classtweaker")
 }
 
-fun toMinecraftCompat(version: String): String {
-    // Stable release
-    val stable = Regex("""^(\d{2})\.([1-9]\d*)(?:\.(\d+))?$""")
-
-    stable.matchEntire(version)?.let {
-        return ">=26.2"
-    }
-
-    // Prerelease
-    val pre = Regex("""^(\d{2})\.([1-9]\d*)-pre[-.](\d+)$""")
-    pre.matchEntire(version)?.let {
-        return version.replace("-pre-", "-pre.")
-    }
-
-    // Release Candidate
-    val rc = Regex("""^(\d{2})\.([1-9]\d*)-rc[-.](\d+)$""")
-    rc.matchEntire(version)?.let {
-        return version.replace("-rc-", "-rc.")
-    }
-
-    // fallback
-    return version
-}
-
 tasks {
     processResources {
         val buildNumber = providers.gradleProperty("build_number").getOrElse("")
@@ -177,7 +152,7 @@ tasks {
             "build_number" to buildNumber,
             "commit" to commit,
             "jdk_version" to libs.versions.jdk.get(),
-            "minecraft_version" to toMinecraftCompat(libs.versions.minecraft.get()),
+            "minecraft_version" to ">=26.2",
             "loader_version" to libs.versions.fabric.loader.get()
         )
 

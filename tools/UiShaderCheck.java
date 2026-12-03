@@ -30,8 +30,8 @@ public class UiShaderCheck {
             glfwMakeContextCurrent(window);
             GL.createCapabilities();
             System.out.println("GPU: " + glGetString(GL_RENDERER));
-            shape = program("ui_shape.frag");
-            glass = program("ui_glass.frag");
+            shape = program("ui_shape.fsh");
+            glass = program("ui_glass.fsh");
             vao = glGenVertexArrays();
             vbo = glGenBuffers();
             glBindVertexArray(vao);
@@ -128,7 +128,7 @@ public class UiShaderCheck {
 
     private static int program(String fragment) throws Exception {
         Path shaders = Path.of("src/main/resources/assets/meteor-client/shaders");
-        int vs = compile(GL_VERTEX_SHADER, Files.readString(shaders.resolve("ui_shape.vert")));
+        int vs = compile(GL_VERTEX_SHADER, Files.readString(shaders.resolve("ui_shape.vsh")));
         int fs = compile(GL_FRAGMENT_SHADER, Files.readString(shaders.resolve(fragment)));
         int program = glCreateProgram();
         glAttachShader(program, vs);

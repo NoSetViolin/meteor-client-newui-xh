@@ -23,7 +23,6 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import org.apache.commons.lang3.SystemUtils;
 import org.jspecify.annotations.NonNull;
 import org.lwjgl.sdl.SDLMouse;
@@ -269,9 +268,9 @@ public abstract class WidgetScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float deltaTicks) {
+    public void extractBackground(@NonNull GuiGraphicsExtractor graphics) {
         if (this.minecraft.level == null) {
-            this.extractPanorama(graphics, deltaTicks);
+            this.extractPanorama(graphics);
         }
     }
 
@@ -281,7 +280,7 @@ public abstract class WidgetScreen extends Screen {
         mouseY *= s;
 
         animProgress += (delta / 20 * 14) * (closing ? -1 : 1);
-        animProgress = Mth.clamp(animProgress, 0, 1);
+        animProgress = Math.clamp(animProgress, 0, 1);
 
         if (closing && (animProgress == 0 || parent != null)) {
             closeInternal();
@@ -358,8 +357,8 @@ public abstract class WidgetScreen extends Screen {
             }
 
             if (onClose) {
-                double restoreX = mc.mouseHandler.xpos();
-                double restoreY = mc.mouseHandler.ypos();
+                double restoreX = mc.mouseHandler.getScaledXPos(mc.getWindow()) * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+                double restoreY = mc.mouseHandler.getScaledYPos(mc.getWindow()) * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
 
                 taskAfterRender = () -> {
                     locked = true;
@@ -449,7 +448,7 @@ public abstract class WidgetScreen extends Screen {
                 calculateWidgetPositions();
 
                 valid = true;
-                mouseMoved(mc.mouseHandler.xpos(), mc.mouseHandler.ypos(), mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+                mouseMoved(mc.mouseHandler.getScaledXPos(mc.getWindow()) * mc.getWindow().getGuiScale(), mc.mouseHandler.getScaledYPos(mc.getWindow()) * mc.getWindow().getGuiScale(), mc.mouseHandler.getScaledXPos(mc.getWindow()) * mc.getWindow().getGuiScale(), mc.mouseHandler.getScaledYPos(mc.getWindow()) * mc.getWindow().getGuiScale());
             }
 
             return super.render(renderer, mouseX, mouseY, delta);

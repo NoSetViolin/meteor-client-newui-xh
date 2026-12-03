@@ -307,7 +307,7 @@ public class BookBot extends Module {
         StringBuilder currentPage = new StringBuilder();
 
         for (FormattedText line : lines) {
-            String lineText = line.getString();
+            String lineText = line.getString(FormattedText.DEFAULT_MAX_ITERATION);
 
             if (!currentPage.isEmpty()) {
                 currentPage.append('\n');

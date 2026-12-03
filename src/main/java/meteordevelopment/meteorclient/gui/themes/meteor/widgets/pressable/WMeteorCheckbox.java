@@ -10,7 +10,6 @@ import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorWidget;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
 import meteordevelopment.meteorclient.utils.render.color.Color;
-import net.minecraft.util.Mth;
 
 import static meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle.isModuleDetails;
 import static meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle.renderPill;
@@ -40,7 +39,7 @@ public class WMeteorCheckbox extends WCheckbox implements MeteorWidget {
         MeteorGuiTheme theme = theme();
 
         animProgress += (checked ? 1 : -1) * delta * 14;
-        animProgress = Mth.clamp(animProgress, 0, 1);
+        animProgress = Math.clamp(animProgress, 0, 1);
 
         if (isModuleDetails()) {
             double knob = theme.scale(14);

@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.systems.accounts;
 
+import net.minecraft.SharedConstants;
 import com.mojang.authlib.minecraft.UserApiService;
 import com.mojang.authlib.services.FriendsService;
 import com.mojang.authlib.services.MinecraftServicesDiscoveryService;
@@ -47,7 +48,7 @@ public abstract class Account<T extends Account<?>> implements ISerializable<T> 
     public abstract boolean fetchInfo();
 
     public boolean login() {
-        MinecraftServicesDiscoveryService authenticationService = MinecraftServicesDiscoveryService.create(mc.getProxy());
+        MinecraftServicesDiscoveryService authenticationService = MinecraftServicesDiscoveryService.create(mc.getProxy(), SharedConstants.getCurrentVersion().id());
         applyLoginEnvironment(authenticationService);
 
         return true;
@@ -70,7 +71,7 @@ public abstract class Account<T extends Account<?>> implements ISerializable<T> 
         MinecraftAccessor mca = (MinecraftAccessor) mc;
         mca.meteor$setUser(session);
 
-        MinecraftServicesDiscoveryService yggdrasilAuthenticationService = MinecraftServicesDiscoveryService.create(mc.getProxy());
+        MinecraftServicesDiscoveryService yggdrasilAuthenticationService = MinecraftServicesDiscoveryService.create(mc.getProxy(), SharedConstants.getCurrentVersion().id());
 
         UserApiService apiService = yggdrasilAuthenticationService.createUserApiService(session.getAccessToken());
         FriendsService friendsService = yggdrasilAuthenticationService.createFriendsService(session.getAccessToken());

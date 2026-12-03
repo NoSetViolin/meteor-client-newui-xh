@@ -12,7 +12,8 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.IndexType;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -172,11 +173,15 @@ public class MeshRenderer {
 
             GpuBufferSlice meshData = MeshUniforms.write(RenderUtils.projection, RenderSystem.getModelViewStack());
 
-            try (RenderPass pass = (depthAttachment != null && pipeline.wantsDepthTexture()) ?
-                encoder.createRenderPass(() -> "Meteor MeshRenderer", colorAttachment, clearColor, depthAttachment, OptionalDouble.empty()) :
-                encoder.createRenderPass(() -> "Meteor MeshRenderer", colorAttachment, clearColor)) {
+            boolean useDepth = depthAttachment != null && pipeline.wantsDepthTexture();
+            RenderPassLayout layout = useDepth
+                ? RenderPassLayout.simple("Meteor", colorAttachment.texture().getFormat(), depthAttachment.texture().getFormat())
+                : RenderPassLayout.simple("Meteor", colorAttachment.texture().getFormat());
+            try (RenderPass pass = useDepth ?
+                encoder.createRenderPass(() -> "Meteor MeshRenderer", layout, colorAttachment, clearColor, depthAttachment, OptionalDouble.empty()) :
+                encoder.createRenderPass(() -> "Meteor MeshRenderer", layout, colorAttachment, clearColor)) {
 
-                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+                pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
                 pass.setUniform("MeshData", meshData);
 
                 for (var entry : uniforms.entrySet()) {

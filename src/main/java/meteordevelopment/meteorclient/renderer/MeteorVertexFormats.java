@@ -7,7 +7,7 @@ package meteordevelopment.meteorclient.renderer;
 
 
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public abstract class MeteorVertexFormats {
     // Step rate = 0 means per-vertex (not instanced)

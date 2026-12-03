@@ -6,26 +6,14 @@
 package meteordevelopment.meteorclient.renderer;
 
 import com.mojang.blaze3d.pipeline.PipelineCache;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.*;
 import meteordevelopment.meteorclient.MeteorClient;
-import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ShaderManager;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
-import org.apache.commons.io.IOUtils;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
 public abstract class MeteorRenderPipelines {
     private static final List<RenderPipeline> PIPELINES = new ArrayList<>();
@@ -45,8 +33,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline WORLD_COLORED = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/world_colored"))
         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
         .withCull(false)
@@ -57,8 +45,8 @@ public abstract class MeteorRenderPipelines {
         .withLineSmooth()
         .withLocation(MeteorClient.identifier("pipeline/world_colored_lines"))
         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
         .withCull(false)
@@ -68,8 +56,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline WORLD_COLORED_DEPTH = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/world_colored_depth"))
         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
         .withCull(false)
@@ -80,8 +68,8 @@ public abstract class MeteorRenderPipelines {
         .withLineSmooth()
         .withLocation(MeteorClient.identifier("pipeline/world_colored_lines_depth"))
         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
         .withCull(false)
@@ -93,8 +81,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline UI_COLORED = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/ui_colored"))
         .withVertexBinding(0, MeteorVertexFormats.POS2_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withShaderDefine("UI")
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
@@ -105,8 +93,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline UI_COLORED_LINES = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/ui_colored_lines"))
         .withVertexBinding(0, MeteorVertexFormats.POS2_COLOR).withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_color"))
         .withShaderDefine("UI")
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
@@ -117,8 +105,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline UI_TEXTURED = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/ui_textured"))
         .withVertexBinding(0, MeteorVertexFormats.POS2_TEXTURE_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/pos_tex_color.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/pos_tex_color.fsh"))
+        .withVertexShader(MeteorClient.identifier("pos_tex_color"))
+        .withFragmentShader(MeteorClient.identifier("pos_tex_color"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .build())
@@ -135,8 +123,8 @@ public abstract class MeteorRenderPipelines {
         RenderPipeline.Builder builder = new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
             .withLocation(MeteorClient.identifier(glass ? "pipeline/ui_glass" : "pipeline/ui_shape"))
             .withVertexBinding(0, MeteorVertexFormats.UI_SHAPE).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .withVertexShader(MeteorClient.identifier("shaders/ui_shape.vert"))
-            .withFragmentShader(MeteorClient.identifier(glass ? "shaders/ui_glass.frag" : "shaders/ui_shape.frag"))
+            .withVertexShader(MeteorClient.identifier("ui_shape"))
+            .withFragmentShader(MeteorClient.identifier(glass ? "ui_glass" : "ui_shape"))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false);
@@ -147,8 +135,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline UI_TEXT = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/ui_text"))
         .withVertexBinding(0, MeteorVertexFormats.POS2_TEXTURE_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/text.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/text.fsh"))
+        .withVertexShader(MeteorClient.identifier("text"))
+        .withFragmentShader(MeteorClient.identifier("text"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .build())
@@ -163,8 +151,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline POST_OUTLINE = add(new ExtendedRenderPipelineBuilder()
         .withLocation(MeteorClient.identifier("pipeline/post/outline"))
         .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/post-process/base.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/post-process/outline.fsh"))
+        .withVertexShader(MeteorClient.identifier("post-process/base"))
+        .withFragmentShader(MeteorClient.identifier("post-process/outline"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("PostData", UniformType.UNIFORM_BUFFER)
@@ -179,8 +167,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline POST_IMAGE = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/post/image"))
         .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/post-process/base.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/post-process/image.fsh"))
+        .withVertexShader(MeteorClient.identifier("post-process/base"))
+        .withFragmentShader(MeteorClient.identifier("post-process/image"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("u_TextureI", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -198,8 +186,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline BLUR_DOWN = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/blur/down"))
         .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/blur.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/blur_down.fsh"))
+        .withVertexShader(MeteorClient.identifier("blur"))
+        .withFragmentShader(MeteorClient.identifier("blur_down"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("BlurData", UniformType.UNIFORM_BUFFER)
@@ -213,8 +201,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline BLUR_UP = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/blur/up"))
         .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/blur.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/blur_up.fsh"))
+        .withVertexShader(MeteorClient.identifier("blur"))
+        .withFragmentShader(MeteorClient.identifier("blur_up"))
         .withBindGroupLayout(BindGroupLayout.builder()
             .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
             .withUniform("BlurData", UniformType.UNIFORM_BUFFER)
@@ -228,8 +216,8 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline BLUR_PASSTHROUGH = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/blur/up"))
         .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withVertexShader(MeteorClient.identifier("shaders/passthrough.vsh"))
-        .withFragmentShader(MeteorClient.identifier("shaders/passthrough.fsh"))
+        .withVertexShader(MeteorClient.identifier("passthrough"))
+        .withFragmentShader(MeteorClient.identifier("passthrough"))
         .withBindGroupLayout(BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER).build())
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
@@ -243,37 +231,14 @@ public abstract class MeteorRenderPipelines {
     }
 
     public static void precompile(PipelineCache cache) {
-        GpuDevice device = RenderSystem.getDevice();
-        ResourceManager resources = Minecraft.getInstance().getResourceManager();
-        final Map<Identifier, ShaderSource.CachedIncludeSource> includes = ShaderManager.listAllIncludes(resources);
-        ShaderSource shaderSource = new ShaderSource() {
-            @Override
-            public @Nullable String getShader(@NonNull Identifier id, @NonNull ShaderType type) {
-                var resource = resources.getResource(id).get();
-
-                try (var in = resource.open()) {
-                    return IOUtils.toString(in, StandardCharsets.UTF_8);
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            }
-
-            @Override
-            public @Nullable CachedIncludeSource getInclude(@NonNull Identifier id) {
-                return includes.get(id);
-            }
-
-            @Override
-            public void close() {
-                includes.values().forEach(ShaderSource.CachedIncludeSource::close);
-            }
-        };
-
+        var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         for (RenderPipeline pipeline : PIPELINES) {
-            CompletableFuture<CompiledRenderPipeline.Pending> pendingPipeline = device.compilePipeline(pipeline, shaderSource, MeteorExecutor.executor);
-
-            CompiledRenderPipeline compiled = pendingPipeline.join().finishCompile();
-            cache.insert(pipeline, compiled);
+            RenderPassLayout layout = pipeline.wantsDepthTexture()
+                ? RenderPassLayout.simple("Meteor", target.getColorTexture().getFormat(), target.getDepthTexture().getFormat())
+                : RenderPassLayout.simple("Meteor", target.getColorTexture().getFormat());
+            if (cache.get(pipeline, layout.subpass(0)) == null) {
+                throw new IllegalStateException("Failed to compile Meteor pipeline " + pipeline.getLocation());
+            }
         }
     }
 

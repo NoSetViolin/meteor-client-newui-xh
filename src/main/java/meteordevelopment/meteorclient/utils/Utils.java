@@ -5,6 +5,7 @@
 
 package meteordevelopment.meteorclient.utils;
 
+import net.minecraft.util.CommonColors;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.DataResult;
@@ -313,7 +314,7 @@ public class Utils {
                 DyeColor dye = shulkerBlock.getColor();
                 if (dye == null) return WHITE;
 
-                final int color = dye.getTextureDiffuseColor();
+                final int color = CommonColors.TEXTURE_TINT_COLORS.pick(dye);
                 return new Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255);
             }
         }

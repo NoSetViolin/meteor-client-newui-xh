@@ -69,9 +69,9 @@ public final class UiPreview {
         }
 
         private void search(String query) {
-            if (!keyPressed(new KeyEvent(KEY_F, 0, MOD_CONTROL)))
+            if (!keyPressed(new KeyEvent(KEY_F, 0, MOD_CONTROL, false)))
                 throw new IllegalStateException("Search focus shortcut was not handled");
-            keyPressed(new KeyEvent(KEY_A, 0, MOD_CONTROL));
+            keyPressed(new KeyEvent(KEY_A, 0, MOD_CONTROL, false));
             query.codePoints().forEach(cp -> {
                 if (!charTyped(new CharacterEvent(cp))) throw new IllegalStateException("Search text input was not handled");
             });

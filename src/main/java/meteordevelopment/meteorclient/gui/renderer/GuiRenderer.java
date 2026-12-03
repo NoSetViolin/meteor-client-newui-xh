@@ -25,7 +25,6 @@ import meteordevelopment.meteorclient.utils.render.RenderUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -203,7 +202,7 @@ public class GuiRenderer {
 
     public boolean renderTooltip(GuiGraphicsExtractor graphics, double mouseX, double mouseY, double delta) {
         tooltipAnimProgress += (tooltip != null ? 1 : -1) * delta * 14;
-        tooltipAnimProgress = Mth.clamp(tooltipAnimProgress, 0, 1);
+        tooltipAnimProgress = Math.clamp(tooltipAnimProgress, 0, 1);
 
         boolean toReturn = false;
 
@@ -240,7 +239,7 @@ public class GuiRenderer {
     }
 
     public void setAlpha(double a) {
-        a = Double.isFinite(a) ? Mth.clamp(a, 0, 1) : 1;
+        a = Double.isFinite(a) ? Math.clamp(a, 0, 1) : 1;
         // Pending text must use the alpha of the batch that queued it.
         if (building && a != alpha) {
             endRender(scissorStack.top());

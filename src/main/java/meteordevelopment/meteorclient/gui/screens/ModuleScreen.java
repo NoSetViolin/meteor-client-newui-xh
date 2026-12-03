@@ -32,7 +32,6 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -305,8 +304,8 @@ public class ModuleScreen extends WidgetScreen {
                 savedY = getWindowHeight() / 2.0 - height / 2.0 - height * 0.10;
                 positionInitialized = true;
             }
-            savedX = Mth.clamp(savedX, 0, Math.max(0, getWindowWidth() - width));
-            savedY = Mth.clamp(savedY, 0, Math.max(0, getWindowHeight() - height));
+            savedX = Math.clamp(savedX, 0, Math.max(0, getWindowWidth() - width));
+            savedY = Math.clamp(savedY, 0, Math.max(0, getWindowHeight() - height));
             x = savedX;
             y = savedY;
 
@@ -374,8 +373,8 @@ public class ModuleScreen extends WidgetScreen {
         @Override
         public void onMouseMoved(double mouseX, double mouseY, double lastMouseX, double lastMouseY) {
             if (!dragging) return;
-            double nextX = Mth.clamp(mouseX - dragOffsetX, 0, Math.max(0, getWindowWidth() - width));
-            double nextY = Mth.clamp(mouseY - dragOffsetY, 0, Math.max(0, getWindowHeight() - height));
+            double nextX = Math.clamp(mouseX - dragOffsetX, 0, Math.max(0, getWindowWidth() - width));
+            double nextY = Math.clamp(mouseY - dragOffsetY, 0, Math.max(0, getWindowHeight() - height));
             move(nextX - x, nextY - y);
             savedX = x;
             savedY = y;
