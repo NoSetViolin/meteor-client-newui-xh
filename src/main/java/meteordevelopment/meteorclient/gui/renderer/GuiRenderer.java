@@ -16,6 +16,10 @@ import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.renderer.operations.TextOperation;
 import meteordevelopment.meteorclient.gui.renderer.packer.GuiTexture;
 import meteordevelopment.meteorclient.gui.renderer.packer.TexturePacker;
+import meteordevelopment.meteorclient.gui.renderer.packer.TextureRegion;
+import meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle;
+import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
+import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.renderer.Renderer2D;
 import meteordevelopment.meteorclient.renderer.Texture;
@@ -45,19 +49,23 @@ public class GuiRenderer {
     public static GuiTexture RESET;
     public static GuiTexture FAVORITE_NO, FAVORITE_YES;
     public static GuiTexture COPY, PASTE;
+    public static GuiTexture BRAND_LOGO, STATUS_LOGO;
+    public static final GuiTexture[] STATUS_ICONS = new GuiTexture[6];
 
     public GuiTheme theme;
 
     private final Renderer2D r = new Renderer2D(false);
     private final Renderer2D rTex = new Renderer2D(true);
     private final UiShapeRenderer shapes = new UiShapeRenderer();
-    private enum Batch { Color, Line, Texture, Shape, Glass, Text }
+    private enum Batch { Color, Line, Texture, Shape, Glass, Image, Text }
     private Batch batch;
     private GpuTextureView batchTexture;
     private GpuSampler batchSampler;
     private boolean building;
     private double alpha = 1;
     private double textSize = 1;
+    private TextureRegion imageRegion;
+    private final UiBackdrop backdrop = new UiBackdrop();
 
     private final Pool<Scissor> scissorPool = new Pool<>(Scissor::new);
     private final Stack<Scissor> scissorStack = new ObjectArrayList<>();
@@ -88,12 +96,30 @@ public class GuiRenderer {
 
         COPY = addTexture(MeteorClient.identifier("textures/icons/gui/copy.png"));
         PASTE = addTexture(MeteorClient.identifier("textures/icons/gui/paste.png"));
+        BRAND_LOGO = addTexture(MeteorClient.identifier("textures/icons/gui/xiaohsense.jpg"));
+        STATUS_LOGO = addTexture(MeteorClient.identifier("textures/icons/status/xh.png"));
+        String[] statusIcons = {"user", "fps", "server", "version", "ping", "tps"};
+        for (int i = 0; i < statusIcons.length; i++) {
+            STATUS_ICONS[i] = addTexture(MeteorClient.identifier("textures/icons/status/" + statusIcons[i] + ".png"));
+        }
 
         TEXTURE = TEXTURE_PACKER.pack();
     }
 
     public void begin(GuiGraphicsExtractor graphics) {
+        begin(graphics, true);
+    }
+
+    public GpuTextureView backdropTexture() {
+        return backdrop.texture();
+    }
+
+    public void begin(GuiGraphicsExtractor graphics, boolean captureBackdrop) {
         this.graphics = graphics;
+        if (captureBackdrop && ModernWidgetStyle.isModernScreen()
+            && (!(theme instanceof MeteorGuiTheme meteor) || meteor.uiEffects.get() != MeteorGuiTheme.UiEffects.Off)) {
+            backdrop.capture(1);
+        }
         this.graphics.nextStratum();
 
         var matrices = graphics.pose();
@@ -120,6 +146,7 @@ public class GuiRenderer {
         batch = null;
         batchTexture = null;
         batchSampler = null;
+        imageRegion = null;
         building = true;
     }
 
@@ -153,7 +180,7 @@ public class GuiRenderer {
         boolean externalTexture = batch == Batch.Texture && batchTexture != null;
         rTex.render("u_Texture", externalTexture ? batchTexture : TEXTURE.getTextureView(),
             externalTexture ? batchSampler : TEXTURE.getSampler());
-        shapes.render(batch == Batch.Glass ? batchTexture : null);
+        shapes.render(batch == Batch.Glass || batch == Batch.Image ? batchTexture : null, imageRegion);
 
         if (!texts.isEmpty()) {
             theme.textRenderer().begin(graphics, theme.scale(theme.textScale() * textSize));
@@ -224,7 +251,7 @@ public class GuiRenderer {
 
             setAlpha(tooltipAnimProgress);
 
-            begin(graphics);
+            begin(graphics, false);
             tooltipWidget.render(this, mouseX, mouseY, delta);
             end();
 
@@ -329,6 +356,22 @@ public class GuiRenderer {
         shapes.rectangle(x, y, width, height, radius, radius, radius, radius, 0, 1, tint, tint);
     }
 
+    public void roundedLeftBackdrop(double x, double y, double width, double height, double radius, GpuTextureView texture, Color tint) {
+        if (texture == null) return;
+        selectBatch(Batch.Glass, texture, null);
+        shapes.rectangle(x, y, width, height, radius, 0, 0, radius, 0, 1, tint, tint);
+    }
+
+    public void roundedImage(double x, double y, double width, double height, double radius, GuiTexture texture, Color tint) {
+        if (batch == Batch.Image) {
+            endRender(scissorStack.top());
+            beginRender();
+        }
+        selectBatch(Batch.Image, TEXTURE.getTextureView(), TEXTURE.getSampler());
+        imageRegion = texture.get(width, height);
+        shapes.rectangle(x, y, width, height, radius, radius, radius, radius, 0, 1, tint, tint);
+    }
+
     public void rotatedQuad(double x, double y, double width, double height, double rotation, GuiTexture texture, Color color) {
         selectBatch(Batch.Texture);
         rTex.texQuad(x, y, width, height, rotation, texture.get(width, height), color);
@@ -341,6 +384,28 @@ public class GuiRenderer {
 
     public void text(String text, double x, double y, Color color, boolean title) {
         textScaled(text, x, y, color, title ? 1.25 : 1);
+    }
+
+    public void brandText(String text, TextRenderer font, double x, double y, Color color, double size, double widthScale) {
+        Scissor scissor = scissorStack.top();
+        endRender(scissor);
+        scissor.push();
+        var matrices = RenderSystem.getModelViewStack();
+        matrices.pushMatrix();
+        try {
+            matrices.translate((float) x, (float) y, 0).scale((float) widthScale, 1, 1);
+            font.setAlpha(alpha);
+            font.begin(graphics, theme.scale(theme.textScale() * size));
+            try {
+                font.render(text, 0, 0, color, false);
+            } finally {
+                font.end();
+            }
+        } finally {
+            matrices.popMatrix();
+            scissor.pop();
+            beginRender();
+        }
     }
 
     public void textScaled(String text, double x, double y, Color color, double size) {

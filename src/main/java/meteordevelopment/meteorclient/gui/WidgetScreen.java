@@ -110,6 +110,9 @@ public abstract class WidgetScreen extends Screen {
             initWidgets();
         }
 
+        if (this instanceof meteordevelopment.meteorclient.gui.screens.ModulesScreen
+            || this instanceof meteordevelopment.meteorclient.gui.screens.ModuleScreen) root.invalidate();
+
         mc.textInputManager().startTextInput(this);
     }
 
@@ -135,6 +138,10 @@ public abstract class WidgetScreen extends Screen {
 
         mouseX *= s;
         mouseY *= s;
+
+        root.mouseMoved(mouseX, mouseY, lastMouseX, lastMouseY);
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
 
         // Unfocus all text boxes that are not under the mouse cursor
         loopWidgets(root, widget -> {

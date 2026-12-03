@@ -7,8 +7,6 @@ package meteordevelopment.meteorclient.gui.themes.meteor;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
-import meteordevelopment.meteorclient.systems.modules.Modules;
-import meteordevelopment.meteorclient.systems.modules.render.Blur;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import java.util.Locale;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
@@ -21,17 +19,17 @@ public final class NeverloseUi {
     public static final double HEADER_HEIGHT = 70;
     public static final double WINDOW_RADIUS = 12;
 
-    public static final Color WINDOW = new Color(18, 23, 34, 252);
-    public static final Color FRAME = new Color(35, 43, 59, 255);
-    public static final Color FRAME_ACTIVE = new Color(45, 55, 74, 255);
-    public static final Color GROUP = new Color(27, 33, 46, 255);
-    public static final Color BUTTON = new Color(32, 39, 53, 255);
-    public static final Color BUTTON_HOVER = new Color(43, 53, 71, 255);
-    public static final Color BUTTON_ACTIVE = new Color(51, 63, 86, 255);
+    public static final Color WINDOW = new Color(17, 17, 19, 252);
+    public static final Color FRAME = new Color(35, 35, 38, 255);
+    public static final Color FRAME_ACTIVE = new Color(46, 46, 50, 255);
+    public static final Color GROUP = new Color(26, 26, 29, 255);
+    public static final Color BUTTON = new Color(32, 32, 35, 255);
+    public static final Color BUTTON_HOVER = new Color(43, 43, 47, 255);
+    public static final Color BUTTON_ACTIVE = new Color(51, 51, 56, 255);
     public static final Color ACCENT = new Color(77, 125, 255, 255);
     public static final Color ACCENT_SOFT = new Color(77, 125, 255, 48);
-    public static final Color TEXT = new Color(232, 237, 247, 255);
-    public static final Color MUTED = new Color(142, 154, 174, 255);
+    public static final Color TEXT = new Color(234, 234, 238, 255);
+    public static final Color MUTED = new Color(148, 148, 158, 255);
     public static final Color BORDER = new Color(255, 255, 255, 8);
     public static final Color BORDER_HOVER = new Color(255, 255, 255, 18);
     public static final Color SEPARATOR = new Color(255, 255, 255, 14);
@@ -61,7 +59,7 @@ public final class NeverloseUi {
     }
 
     public static Color windowColor(GuiTheme theme) { return isLight(theme) ? LIGHT_WINDOW : WINDOW; }
-    public static Color sidebarColor(GuiTheme theme) { return isLight(theme) ? LIGHT_SIDEBAR : new Color(14, 19, 29, 225); }
+    public static Color sidebarColor(GuiTheme theme) { return isLight(theme) ? (effects(theme) ? new Color(235, 240, 249, 170) : LIGHT_SIDEBAR) : new Color(12, 12, 14, effects(theme) ? 174 : 255); }
     public static Color frame(GuiTheme theme) { return isLight(theme) ? LIGHT_FRAME : FRAME; }
     public static Color frameActive(GuiTheme theme) { return isLight(theme) ? LIGHT_FRAME_ACTIVE : FRAME_ACTIVE; }
     public static Color groupColor(GuiTheme theme) { return isLight(theme) ? LIGHT_GROUP : GROUP; }
@@ -75,12 +73,7 @@ public final class NeverloseUi {
     public static Color separator(GuiTheme theme) { return isLight(theme) ? LIGHT_SEPARATOR : SEPARATOR; }
 
     public static void brand(GuiRenderer renderer, GuiTheme theme, double x, double y) {
-        renderer.roundedGradient(x + s(theme, 20), y + s(theme, 25), s(theme, 30), s(theme, 30), s(theme, 8), ACCENT,
-            new Color(96, 99, 235));
-        renderer.textScaled("X", x + s(theme, 35) - theme.textWidth("X") * 1.05 / 2,
-            y + s(theme, 40) - theme.textHeight() * 1.05 / 2, Color.WHITE, 1.05);
-        renderer.textScaled("XiaohSense", x + s(theme, 60), y + s(theme, 32), text(theme), 0.93);
-        renderer.textScaled("CLIENT WORKSPACE", x + s(theme, 20), y + s(theme, 75), muted(theme), 0.65);
+        meteordevelopment.meteorclient.gui.renderer.UiBrand.render(renderer, theme, x, y);
     }
 
     public static void profile(GuiRenderer renderer, GuiTheme theme, double x, double y, String status) {
@@ -99,14 +92,12 @@ public final class NeverloseUi {
         boolean high = theme instanceof MeteorGuiTheme meteor && meteor.uiEffects.get() == MeteorGuiTheme.UiEffects.High;
         if (effects) renderer.roundedShadow(x, y + s(theme, 5), width, height, radius,
             s(theme, high ? 16 : 9), new Color(0, 0, 0, isLight(theme) ? 52 : 105));
-        Blur blur = Modules.get().get(Blur.class);
-        var backdrop = effects && blur != null ? blur.getGuiBlurTexture() : null;
-        if (backdrop != null) renderer.roundedBackdrop(x, y, width, height, radius, backdrop, Color.WHITE);
+        var backdrop = effects ? renderer.backdropTexture() : null;
         Color base = windowColor(theme);
-        int opacity = backdrop != null ? (isLight(theme) ? 242 : 228) : 255;
-        renderer.roundedGradient(x, y, width, height, radius,
-            new Color(isLight(theme) ? 253 : base.r + 5, isLight(theme) ? 254 : base.g + 6, isLight(theme) ? 255 : base.b + 9, opacity),
-            new Color(base.r, base.g, base.b, opacity));
+        int opacity = 255; // The content pane always has an opaque surface.
+        renderer.roundedQuad(x, y, width, height, radius, new Color(base.r, base.g, base.b, opacity));
+        // Only the navigation rail samples the blurred scene. Keep the right pane opaque.
+        if (backdrop != null) renderer.roundedLeftBackdrop(x, y, s(theme, SIDEBAR_WIDTH), height, radius, backdrop, Color.WHITE);
         outline(renderer, theme, x, y, width, height, radius, border(theme));
     }
 

@@ -36,26 +36,43 @@ public class Fonts {
     public static final List<FontFamily> FONT_FAMILIES = new ArrayList<>();
     public static CustomTextRenderer RENDERER;
     private static CustomTextRenderer uiRenderer;
+    private static CustomTextRenderer uiBoldRenderer;
+    private static CustomTextRenderer statusRenderer;
 
     /** A separate proportional face for menus; does not overwrite HUD font preferences. */
     public static CustomTextRenderer uiRenderer() {
         if (uiRenderer != null) return uiRenderer;
+        uiRenderer = createUiRenderer(FontInfo.Type.Regular);
+        return uiRenderer;
+    }
+
+    public static CustomTextRenderer uiBoldRenderer() {
+        if (uiBoldRenderer == null) uiBoldRenderer = createUiRenderer(FontInfo.Type.Bold);
+        return uiBoldRenderer;
+    }
+
+    public static CustomTextRenderer statusRenderer() {
+        if (statusRenderer == null) statusRenderer = createUiRenderer(FontInfo.Type.Bold);
+        return statusRenderer;
+    }
+
+    private static CustomTextRenderer createUiRenderer(FontInfo.Type type) {
         FontFace face = DEFAULT_FONT;
         for (String name : new String[]{"Segoe UI", "Inter", "Noto Sans", "Arial", "Comfortaa"}) {
             FontFamily family = getFamily(name);
-            if (family != null && family.get(FontInfo.Type.Regular) != null) {
-                face = family.get(FontInfo.Type.Regular);
+            if (family != null && family.get(type) != null) {
+                face = family.get(type);
                 break;
             }
         }
         try {
-            uiRenderer = new CustomTextRenderer(face, findCjkFallback());
-            MeteorClient.LOG.info("Modern UI font: {}", face.info.family());
+            CustomTextRenderer renderer = new CustomTextRenderer(face, findCjkFallback());
+            MeteorClient.LOG.info("Modern UI font: {} ({})", face.info.family(), type);
+            return renderer;
         } catch (Exception e) {
             MeteorClient.LOG.error("Failed to load modern UI font", e);
             return RENDERER;
         }
-        return uiRenderer;
     }
 
     private Fonts() {
@@ -64,9 +81,13 @@ public class Fonts {
     @PreInit
     public static void refresh() {
         if (uiRenderer != null) {
-            uiRenderer.destroy();
+            if (uiRenderer != RENDERER) uiRenderer.destroy();
             uiRenderer = null;
         }
+        if (uiBoldRenderer != null && uiBoldRenderer != RENDERER) uiBoldRenderer.destroy();
+        if (statusRenderer != null && statusRenderer != RENDERER) statusRenderer.destroy();
+        uiBoldRenderer = null;
+        statusRenderer = null;
         FONT_FAMILIES.clear();
 
         for (String builtinFont : BUILTIN_FONTS) {

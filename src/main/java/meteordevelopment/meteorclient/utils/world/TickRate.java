@@ -9,6 +9,7 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.GameJoinedEvent;
 import meteordevelopment.meteorclient.events.packets.PacketEvent;
 import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.utils.PostInit;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
@@ -29,10 +30,19 @@ public class TickRate {
         MeteorClient.EVENT_BUS.subscribe(this);
     }
 
+    @PostInit
+    public static void init() {
+        // Initialize the sampler before the first world joins, including when HUD is disabled.
+    }
+
     @EventHandler
     private void onReceivePacket(PacketEvent.Receive event) {
         if (event.packet instanceof ClientboundSetTimePacket) {
             long now = System.currentTimeMillis();
+            if (timeLastTimeUpdate < 0) {
+                timeLastTimeUpdate = now;
+                return;
+            }
             float timeElapsed = (now - timeLastTimeUpdate) / 1000.0F;
             tickRates[nextIndex] = Math.clamp(20.0f / timeElapsed, 0.0f, 20.0f);
             nextIndex = (nextIndex + 1) % tickRates.length;
@@ -59,7 +69,7 @@ public class TickRate {
                 numTicks++;
             }
         }
-        return sumTickRates / numTicks;
+        return numTicks == 0 ? 0 : sumTickRates / numTicks;
     }
 
     public float getTimeSinceLastTick() {

@@ -84,6 +84,7 @@ public abstract class GuiRendererMixin {
 
             MeteorClient.EVENT_BUS.post(Render2DEvent.get(graphics, graphics.guiWidth(), graphics.guiHeight(), tickDelta));
             guiRenderer.render();
+            meteordevelopment.meteorclient.gui.renderer.StatusBar.render(graphics);
 
             Utils.scaledProjection();
             Profiler.get().pop();

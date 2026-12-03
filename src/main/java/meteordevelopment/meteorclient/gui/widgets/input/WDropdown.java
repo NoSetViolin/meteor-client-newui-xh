@@ -78,7 +78,7 @@ public abstract class WDropdown<T> extends WPressable {
         super.onCalculateWidgetPositions();
 
         root.x = x;
-        root.y = y + height;
+        root.y = y + height + root.height <= getWindowHeight() ? y + height : Math.max(0, y - root.height);
 
         root.calculateWidgetPositions();
     }
@@ -116,7 +116,7 @@ public abstract class WDropdown<T> extends WPressable {
         boolean rootInView = view == null || view.isWidgetInView(this);
 
         if (!render && animProgress > 0 && rootInView) {
-            double dropdownY = y + height;
+            double dropdownY = root.y;
             double scissorHeight = Math.min(root.height * animProgress, getWindowHeight() - dropdownY);
 
             renderer.absolutePost(() -> {

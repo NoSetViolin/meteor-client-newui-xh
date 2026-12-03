@@ -180,6 +180,7 @@ public abstract class WContainer extends WWidget {
 
     @Override
     public void mouseMoved(double mouseX, double mouseY, double lastMouseX, double lastMouseY) {
+        mouseOver = isOver(mouseX, mouseY);
         try {
             for (Cell<?> cell : cells) {
                 if (propagateEvents(cell.widget())) cell.widget().mouseMoved(mouseX, mouseY, lastMouseX, lastMouseY);

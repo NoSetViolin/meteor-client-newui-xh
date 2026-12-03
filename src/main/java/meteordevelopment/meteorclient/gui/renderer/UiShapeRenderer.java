@@ -5,30 +5,49 @@
 package meteordevelopment.meteorclient.gui.renderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import meteordevelopment.meteorclient.renderer.MeshBuilder;
 import meteordevelopment.meteorclient.renderer.MeshRenderer;
 import meteordevelopment.meteorclient.renderer.MeteorRenderPipelines;
+import meteordevelopment.meteorclient.gui.renderer.packer.TextureRegion;
 import meteordevelopment.meteorclient.utils.render.color.Color;
+import net.minecraft.client.renderer.DynamicGpuDataStorage;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+import org.jspecify.annotations.NonNull;
+
+import java.nio.ByteBuffer;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 /** Batched, resolution-independent rounded surfaces, strokes and Gaussian shadows. */
 public final class UiShapeRenderer {
     private final MeshBuilder mesh = new MeshBuilder(MeteorRenderPipelines.UI_SHAPE);
+    private static DynamicGpuDataStorage<ImageData> imageStorage;
 
     public void begin() { mesh.begin(); }
     public void end() { mesh.end(); }
     public void setAlpha(double alpha) { mesh.alpha = alpha; }
 
-    public void render(GpuTextureView backdrop) {
-        MeshRenderer.begin()
+    public static void flipFrame() {
+        if (imageStorage != null) imageStorage.endFrame();
+    }
+
+    public void render(GpuTextureView texture, TextureRegion image) {
+        var pipeline = image != null ? MeteorRenderPipelines.UI_IMAGE
+            : texture == null ? MeteorRenderPipelines.UI_SHAPE : MeteorRenderPipelines.UI_GLASS;
+        var renderer = MeshRenderer.begin()
             .attachments(mc.gameRenderer.mainRenderTarget())
-            .pipeline(backdrop == null ? MeteorRenderPipelines.UI_SHAPE : MeteorRenderPipelines.UI_GLASS)
+            .pipeline(pipeline)
             .mesh(mesh)
-            .sampler("u_Texture", backdrop, backdrop == null ? null : RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
-            .end();
+            .sampler("u_Texture", texture, texture == null ? null : RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+        if (image != null) {
+            if (imageStorage == null) imageStorage = new DynamicGpuDataStorageMapped<>("Meteor - UI Image UBO", 16, GpuBuffer.USAGE_UNIFORM, 4);
+            renderer.uniform("ImageData", imageStorage.writeData(new ImageData((float) image.x1, (float) image.y1, (float) image.x2, (float) image.y2)));
+        }
+        renderer.end();
     }
 
     // Radii are TL, TR, BR, BL. A negative stroke selects a soft shadow.
@@ -57,5 +76,12 @@ public final class UiShapeRenderer {
                        Color top, Color bottom) {
         return mesh.vec2(x + lx, y + ly).vec2(lx, ly).vec2(width, height)
             .vec2(tl, tr).vec2(br, bl).vec2(stroke, softness).color(top).color(bottom).next();
+    }
+
+    private record ImageData(float x1, float y1, float x2, float y2) implements DynamicGpuDataStorage.DynamicGpuData {
+        @Override
+        public void write(@NonNull ByteBuffer buffer) {
+            Std140Builder.intoBuffer(buffer).putVec4(x1, y1, x2, y2);
+        }
     }
 }

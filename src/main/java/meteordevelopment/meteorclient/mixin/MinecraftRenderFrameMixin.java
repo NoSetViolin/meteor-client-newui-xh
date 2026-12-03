@@ -24,6 +24,7 @@ public abstract class MinecraftRenderFrameMixin {
     @Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;endFrame()V", shift = At.Shift.AFTER))
     private void meteor$afterRenderFrame(boolean advanceGameTime, CallbackInfo ci) {
         MeshUniforms.flipFrame();
+        meteordevelopment.meteorclient.gui.renderer.UiShapeRenderer.flipFrame();
         PostProcessShader.flipFrame();
         ChamsShader.flipFrame();
         OutlineUniforms.flipFrame();

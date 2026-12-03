@@ -116,19 +116,24 @@ public abstract class MeteorRenderPipelines {
         .build()
     );
 
-    public static final RenderPipeline UI_SHAPE = uiShape(false);
-    public static final RenderPipeline UI_GLASS = uiShape(true);
+    public static final RenderPipeline UI_SHAPE = uiShape("ui_shape");
+    public static final RenderPipeline UI_GLASS = uiShape("ui_glass");
+    public static final RenderPipeline UI_IMAGE = uiShape("ui_image");
 
-    private static RenderPipeline uiShape(boolean glass) {
+    private static RenderPipeline uiShape(String shader) {
         RenderPipeline.Builder builder = new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
-            .withLocation(MeteorClient.identifier(glass ? "pipeline/ui_glass" : "pipeline/ui_shape"))
+            .withLocation(MeteorClient.identifier("pipeline/" + shader))
             .withVertexBinding(0, MeteorVertexFormats.UI_SHAPE).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withVertexShader(MeteorClient.identifier("ui_shape"))
-            .withFragmentShader(MeteorClient.identifier(glass ? "ui_glass" : "ui_shape"))
+            .withFragmentShader(MeteorClient.identifier(shader))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false);
-        if (glass) builder.withBindGroupLayout(BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER).build());
+        if (!shader.equals("ui_shape")) {
+            var uniforms = BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER);
+            if (shader.equals("ui_image")) uniforms.withUniform("ImageData", UniformType.UNIFORM_BUFFER);
+            builder.withBindGroupLayout(uniforms.build());
+        }
         return add(builder.build());
     }
 

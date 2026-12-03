@@ -9,6 +9,7 @@ import meteordevelopment.meteorclient.events.meteor.ModuleBindChangedEvent;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
+import meteordevelopment.meteorclient.gui.renderer.MenuWindowPosition;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 import meteordevelopment.meteorclient.gui.widgets.WKeybind;
@@ -129,9 +130,6 @@ public class ModuleScreen extends WidgetScreen {
 
         private double plannedWidth;
         private double plannedHeight;
-        private double savedX;
-        private double savedY;
-        private boolean positionInitialized;
         private boolean dragging;
         private double dragOffsetX;
         private double dragOffsetY;
@@ -299,15 +297,9 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onCalculateWidgetPositions() {
-            if (!positionInitialized) {
-                savedX = getWindowWidth() / 2.0 - width / 2.0 - width * 0.10;
-                savedY = getWindowHeight() / 2.0 - height / 2.0 - height * 0.10;
-                positionInitialized = true;
-            }
-            savedX = Math.clamp(savedX, 0, Math.max(0, getWindowWidth() - width));
-            savedY = Math.clamp(savedY, 0, Math.max(0, getWindowHeight() - height));
-            x = savedX;
-            y = savedY;
+            var position = MenuWindowPosition.place(width, height);
+            x = position.x();
+            y = position.y();
 
             back.x = x + theme.scale(12);
             back.y = y + theme.scale(114);
@@ -351,7 +343,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
-            if (click.button() == MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
+            if (!doubled && click.button() == MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
                 && click.y() >= y && click.y() <= y + theme.scale(70)) {
                 dragging = true;
                 dragOffsetX = click.x() - x;
@@ -376,8 +368,7 @@ public class ModuleScreen extends WidgetScreen {
             double nextX = Math.clamp(mouseX - dragOffsetX, 0, Math.max(0, getWindowWidth() - width));
             double nextY = Math.clamp(mouseY - dragOffsetY, 0, Math.max(0, getWindowHeight() - height));
             move(nextX - x, nextY - y);
-            savedX = x;
-            savedY = y;
+            MenuWindowPosition.moved(x, y);
         }
 
     }

@@ -18,7 +18,6 @@ import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.game.ResolutionChangedEvent;
 import meteordevelopment.meteorclient.events.render.RenderAfterWorldEvent;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
-import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.screens.ModuleScreen;
 import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
 import meteordevelopment.meteorclient.renderer.FixedUniformStorage;
@@ -194,13 +193,7 @@ public class Blur extends Module {
         }
 
         // Update strength
-        int level = this.strength.get();
-        if (mc.gui.screen() instanceof WidgetScreen screen
-            && (screen instanceof ModulesScreen || screen instanceof ModuleScreen)
-            && screen.getTheme() instanceof MeteorGuiTheme theme) {
-            level = theme.uiEffects.get() == MeteorGuiTheme.UiEffects.High ? 10 : 5;
-        }
-        IntFloatImmutablePair strength = strengths[(int) ((level - 1) * progress)];
+        IntFloatImmutablePair strength = strengths[(int) ((this.strength.get() - 1) * progress)];
         int iterations = strength.leftInt();
         float offset = strength.rightFloat();
 
@@ -249,12 +242,7 @@ public class Blur extends Module {
     private boolean shouldRender() {
         Screen screen = mc.gui.screen();
 
-        // The UI quality setting controls modern glass independently of the
-        // Blur module toggle; other screens retain the module's preferences.
-        if (screen instanceof ModulesScreen || screen instanceof ModuleScreen) {
-            return !(((WidgetScreen) screen).getTheme() instanceof MeteorGuiTheme theme)
-                || theme.uiEffects.get() != MeteorGuiTheme.UiEffects.Off;
-        }
+        if (screen instanceof ModulesScreen || screen instanceof ModuleScreen) return false;
         if (!isActive()) return false;
 
         if (screen instanceof WidgetScreen) return meteor.get();
@@ -263,10 +251,6 @@ public class Blur extends Module {
         if (screen != null) return other.get();
 
         return false;
-    }
-
-    public GpuTextureView getGuiBlurTexture() {
-        return enabled && mc.level != null ? fbos[0] : null;
     }
 
     // Uniforms

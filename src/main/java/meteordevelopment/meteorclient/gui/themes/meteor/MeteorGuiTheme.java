@@ -50,6 +50,36 @@ public class MeteorGuiTheme extends GuiTheme {
 
     // General
 
+    public enum UiSize {
+        Default("100%", 1.0, 0.8),
+        Large("125%", 1.25, 1.1);
+
+        private final String label;
+        public final double menuScale;
+        public final double statusBarScale;
+
+        UiSize(String label, double menuScale, double statusBarScale) {
+            this.label = label;
+            this.menuScale = menuScale;
+            this.statusBarScale = statusBarScale;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    public final Setting<UiSize> uiSize = sgGeneral.add(new EnumSetting.Builder<UiSize>()
+        .name("ui-size")
+        .description("100% 使用原尺寸菜单和 80% 状态栏。125% 使用 125% 菜单和 110% 状态栏。")
+        .defaultValue(UiSize.Default)
+        .onChanged(_ -> {
+            if (mc.gui.screen() instanceof WidgetScreen screen) screen.invalidate();
+        })
+        .build()
+    );
+
     public final Setting<Double> scale = sgGeneral.add(new DoubleSetting.Builder()
         .name("scale")
         .description("Scale of the GUI.")
@@ -221,9 +251,9 @@ public class MeteorGuiTheme extends GuiTheme {
         separatorEdges.set(light ? new SettingColor(91, 98, 114, 28) : new SettingColor(148, 158, 181, 24));
 
         backgroundColor.set(
-            light ? new SettingColor(247, 248, 251, 245) : new SettingColor(32, 39, 54, 255),
-            light ? new SettingColor(236, 239, 244, 255) : new SettingColor(40, 48, 65, 255),
-            light ? new SettingColor(225, 229, 236, 255) : new SettingColor(47, 57, 77, 255)
+            light ? new SettingColor(247, 248, 251, 245) : new SettingColor(32, 32, 35, 255),
+            light ? new SettingColor(236, 239, 244, 255) : new SettingColor(42, 42, 46, 255),
+            light ? new SettingColor(225, 229, 236, 255) : new SettingColor(50, 50, 55, 255)
         );
         outlineColor.set(
             light ? new SettingColor(111, 118, 132, 48) : new SettingColor(255, 255, 255, 8),
@@ -235,7 +265,7 @@ public class MeteorGuiTheme extends GuiTheme {
             light ? new SettingColor(132, 140, 155, 190) : new SettingColor(82, 89, 101, 210),
             light ? new SettingColor(111, 120, 137, 210) : new SettingColor(96, 104, 119, 225)
         );
-        sliderRight.set(light ? new SettingColor(183, 189, 201) : new SettingColor(11, 18, 35));
+        sliderRight.set(light ? new SettingColor(183, 189, 201) : new SettingColor(16, 16, 19));
     }
 
     private Setting<SettingColor> color(SettingGroup group, String name, String description, SettingColor color) {
@@ -443,7 +473,7 @@ public class MeteorGuiTheme extends GuiTheme {
 
     @Override
     public double scale(double value) {
-        double factor = scale.get();
+        double factor = scale.get() * uiSize.get().menuScale;
         if (modernScreen()) {
             factor = Math.min(factor, Math.min(
                 Math.max(1, mc.getWindow().getWidth() - 40) / NeverloseUi.DESIGN_WIDTH,
