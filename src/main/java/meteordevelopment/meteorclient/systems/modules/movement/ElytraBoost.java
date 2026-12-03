@@ -8,12 +8,10 @@ package meteordevelopment.meteorclient.systems.modules.movement;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import meteordevelopment.meteorclient.events.entity.player.InteractItemEvent;
 import meteordevelopment.meteorclient.events.world.TickEvent;
-import meteordevelopment.meteorclient.mixin.EntityAccessor;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.modules.Categories;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.utils.Utils;
-import meteordevelopment.meteorclient.utils.entity.fakeplayer.FakePlayerManager;
 import meteordevelopment.meteorclient.utils.misc.Keybind;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.core.component.DataComponents;
@@ -30,8 +28,6 @@ import net.minecraft.world.item.component.Fireworks;
 import java.util.Set;
 
 public class ElytraBoost extends Module {
-    private static final float HAT_F_SHARP_12_PITCH = 1.0F;
-
     private final SettingGroup sgGeneral = settings.getDefaultGroup();
 
     private final Setting<Boolean> dontConsumeFirework = sgGeneral.add(new BoolSetting.Builder()
@@ -52,7 +48,7 @@ public class ElytraBoost extends Module {
 
     private final Setting<Boolean> playSound = sgGeneral.add(new BoolSetting.Builder()
         .name("play-sound")
-        .description("Plays a note block hat at F# (note 12) when a boost is triggered.")
+        .description("Plays the firework sound when a boost is triggered.")
         .defaultValue(true)
         .build()
     );
@@ -100,10 +96,9 @@ public class ElytraBoost extends Module {
             itemStack.set(DataComponents.FIREWORKS, new Fireworks(fireworkLevel.get(), itemStack.get(DataComponents.FIREWORKS).explosions()));
 
             FireworkRocketEntity entity = new FireworkRocketEntity(mc.level, itemStack, mc.player);
-            ((EntityAccessor) entity).meteor$setId(FakePlayerManager.getNextEntityId());
             fireworks.add(entity);
             if (playSound.get())
-                mc.level.playSound(mc.player, entity, SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.RECORDS, 3.0F, HAT_F_SHARP_12_PITCH);
+                mc.level.playSound(mc.player, entity, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.AMBIENT, 3.0F, 1.0F);
             mc.level.addEntity(entity);
         }
     }

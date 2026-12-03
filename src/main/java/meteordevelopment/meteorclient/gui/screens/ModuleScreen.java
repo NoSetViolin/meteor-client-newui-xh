@@ -40,7 +40,7 @@ import java.util.function.Supplier;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 import static meteordevelopment.meteorclient.utils.Utils.getWindowHeight;
 import static meteordevelopment.meteorclient.utils.Utils.getWindowWidth;
-import static org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT;
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 
 public class ModuleScreen extends WidgetScreen {
     private static final Color ACCENT = NeverloseUi.ACCENT;
@@ -352,7 +352,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
-            if (click.button() == GLFW_MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
+            if (click.button() == MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
                 && click.y() >= y && click.y() <= y + theme.scale(70)) {
                 dragging = true;
                 dragOffsetX = click.x() - x;
@@ -364,7 +364,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         public boolean onMouseReleased(MouseButtonEvent click) {
-            if (dragging && click.button() == GLFW_MOUSE_BUTTON_LEFT) {
+            if (dragging && click.button() == MOUSE_BUTTON_LEFT) {
                 dragging = false;
                 return true;
             }
@@ -392,7 +392,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onPressed(int button) {
-            if (button == GLFW_MOUSE_BUTTON_LEFT) mc.gui.setScreen(ModuleScreen.this.parent);
+            if (button == MOUSE_BUTTON_LEFT) mc.gui.setScreen(ModuleScreen.this.parent);
         }
 
         @Override
@@ -429,7 +429,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onPressed(int button) {
-            if (button == GLFW_MOUSE_BUTTON_LEFT) action.run();
+            if (button == MOUSE_BUTTON_LEFT) action.run();
         }
 
         @Override
@@ -452,7 +452,7 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onPressed(int button) {
-            if (button == GLFW_MOUSE_BUTTON_LEFT) module.toggle();
+            if (button == MOUSE_BUTTON_LEFT) module.toggle();
         }
 
         @Override

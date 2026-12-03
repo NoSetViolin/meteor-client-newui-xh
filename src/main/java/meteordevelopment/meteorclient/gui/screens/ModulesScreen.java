@@ -5,7 +5,6 @@
 
 package meteordevelopment.meteorclient.gui.screens;
 
-import com.mojang.blaze3d.platform.MacosUtil;
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
@@ -24,10 +23,12 @@ import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.misc.NbtUtils;
+import meteordevelopment.meteorclient.utils.misc.input.Input;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.util.Mth;
+import org.apache.commons.lang3.SystemUtils;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.Locale;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 import static meteordevelopment.meteorclient.utils.Utils.getWindowHeight;
 import static meteordevelopment.meteorclient.utils.Utils.getWindowWidth;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.mojang.blaze3d.platform.InputConstants.*;
 
 /** The module browser, laid out on the original Neverlose 830 x 580 design grid. */
 public class ModulesScreen extends TabScreen {
@@ -58,8 +59,10 @@ public class ModulesScreen extends TabScreen {
     @Override
     public boolean keyPressed(@NonNull KeyEvent value) {
         if (locked) return false;
-        boolean control = MacosUtil.IS_MACOS ? value.modifiers() == GLFW_MOD_SUPER : value.modifiers() == GLFW_MOD_CONTROL;
-        if (control && value.key() == GLFW_KEY_F && panel != null) {
+        boolean control = SystemUtils.IS_OS_MAC
+            ? Input.modsMatch(value.modifiers(), MOD_SUPER)
+            : Input.modsMatch(value.modifiers(), MOD_CONTROL);
+        if (control && value.key() == KEY_F && panel != null) {
             panel.focusSearch();
             return true;
         }
@@ -276,7 +279,7 @@ public class ModulesScreen extends TabScreen {
 
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
-            if (click.button() == GLFW_MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
+            if (click.button() == MOUSE_BUTTON_LEFT && click.x() >= x && click.x() <= x + width
                 && click.y() >= y && click.y() <= y + s(94)) {
                 dragging = true;
                 dragOffsetX = click.x() - x;
@@ -288,7 +291,7 @@ public class ModulesScreen extends TabScreen {
 
         @Override
         public boolean onMouseReleased(MouseButtonEvent click) {
-            if (dragging && click.button() == GLFW_MOUSE_BUTTON_LEFT) {
+            if (dragging && click.button() == MOUSE_BUTTON_LEFT) {
                 dragging = false;
                 return true;
             }
@@ -322,7 +325,7 @@ public class ModulesScreen extends TabScreen {
 
             @Override
             protected void onPressed(int button) {
-                if (button == GLFW_MOUSE_BUTTON_LEFT) action.run();
+                if (button == MOUSE_BUTTON_LEFT) action.run();
             }
 
             @Override
@@ -354,7 +357,7 @@ public class ModulesScreen extends TabScreen {
 
             @Override
             protected void onPressed(int button) {
-                if (button == GLFW_MOUSE_BUTTON_LEFT) select(item);
+                if (button == MOUSE_BUTTON_LEFT) select(item);
             }
 
             @Override
@@ -385,7 +388,7 @@ public class ModulesScreen extends TabScreen {
 
             @Override
             protected void onPressed(int button) {
-                if (button != GLFW_MOUSE_BUTTON_LEFT || !(theme instanceof MeteorGuiTheme meteorTheme)) return;
+                if (button != MOUSE_BUTTON_LEFT || !(theme instanceof MeteorGuiTheme meteorTheme)) return;
                 meteorTheme.modernLightMode.set(!meteorTheme.modernLightMode.get());
                 meteorTheme.applyModernPalette();
                 invalidate();
@@ -508,8 +511,8 @@ public class ModulesScreen extends TabScreen {
 
             @Override
             protected void onPressed(int button) {
-                if (button == GLFW_MOUSE_BUTTON_LEFT) module.toggle();
-                else if (button == GLFW_MOUSE_BUTTON_RIGHT) mc.gui.setScreen(theme.moduleScreen(module));
+                if (button == MOUSE_BUTTON_LEFT) module.toggle();
+                else if (button == MOUSE_BUTTON_RIGHT) mc.gui.setScreen(theme.moduleScreen(module));
             }
 
             @Override

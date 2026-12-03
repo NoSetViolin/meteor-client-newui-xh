@@ -1,4 +1,5 @@
-#version 330 core
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
 layout(location = 0) in vec2 Position;
 layout(location = 1) in vec2 Local;
@@ -13,12 +14,12 @@ layout(std140) uniform MeshData {
     mat4 u_ModelView;
 };
 
-out vec2 v_Local;
-flat out vec2 v_Size;
-flat out vec4 v_Radii;
-flat out vec2 v_Parameters;
-flat out vec4 v_Top;
-flat out vec4 v_Bottom;
+layout(location = 0) out vec2 v_Local;
+layout(location = 1) flat out vec2 v_Size;
+layout(location = 2) flat out vec4 v_Radii;
+layout(location = 3) flat out vec2 v_Parameters;
+layout(location = 4) flat out vec4 v_Top;
+layout(location = 5) flat out vec4 v_Bottom;
 
 void main() {
     gl_Position = u_Proj * u_ModelView * vec4(Position, 0.0, 1.0);

@@ -23,7 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
-import static org.lwjgl.glfw.GLFW.*;
+import static com.mojang.blaze3d.platform.InputConstants.*;
 
 /** Opt-in visual regression runner; inactive unless explicitly enabled by JVM property. */
 public final class UiPreview {
@@ -69,9 +69,9 @@ public final class UiPreview {
         }
 
         private void search(String query) {
-            if (!keyPressed(new KeyEvent(GLFW_KEY_F, 0, GLFW_MOD_CONTROL)))
+            if (!keyPressed(new KeyEvent(KEY_F, 0, MOD_CONTROL)))
                 throw new IllegalStateException("Search focus shortcut was not handled");
-            keyPressed(new KeyEvent(GLFW_KEY_A, 0, GLFW_MOD_CONTROL));
+            keyPressed(new KeyEvent(KEY_A, 0, MOD_CONTROL));
             query.codePoints().forEach(cp -> {
                 if (!charTyped(new CharacterEvent(cp))) throw new IllegalStateException("Search text input was not handled");
             });

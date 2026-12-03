@@ -1,13 +1,14 @@
-#version 330 core
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
 uniform sampler2D u_Texture;
-in vec2 v_Local;
-flat in vec2 v_Size;
-flat in vec4 v_Radii;
-flat in vec2 v_Parameters;
-flat in vec4 v_Top;
-flat in vec4 v_Bottom;
-out vec4 fragColor;
+layout(location = 0) in vec2 v_Local;
+layout(location = 1) flat in vec2 v_Size;
+layout(location = 2) flat in vec4 v_Radii;
+layout(location = 3) flat in vec2 v_Parameters;
+layout(location = 4) flat in vec4 v_Top;
+layout(location = 5) flat in vec4 v_Bottom;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec2 p = v_Local - v_Size * 0.5;

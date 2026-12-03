@@ -6,9 +6,9 @@
 package meteordevelopment.meteorclient.gui.renderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.Stack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import meteordevelopment.meteorclient.MeteorClient;
@@ -279,6 +279,10 @@ public class GuiRenderer {
     public void line(double x1, double y1, double x2, double y2, Color color) {
         selectBatch(Batch.Line);
         r.line(x1, y1, x2, y2, color);
+    }
+
+    public void fill(WWidget widget, Color color) {
+        graphics.fill((int) widget.x, (int) widget.y, (int) (widget.x + widget.width), (int) (widget.y + widget.height), color.getPacked());
     }
 
     public void quad(double x, double y, double width, double height, GuiTexture texture, Color color) {

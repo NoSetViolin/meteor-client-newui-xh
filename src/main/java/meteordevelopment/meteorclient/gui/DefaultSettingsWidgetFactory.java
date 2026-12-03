@@ -25,6 +25,7 @@ import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.settings.*;
 import meteordevelopment.meteorclient.systems.hud.elements.keyboard.KeyboardHud;
 import meteordevelopment.meteorclient.utils.Utils;
+import meteordevelopment.meteorclient.utils.misc.FileDialogs;
 import meteordevelopment.meteorclient.utils.render.DisplayItemUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.client.resources.language.I18n;
@@ -46,6 +47,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
 
         factories.put(BoolSetting.class, (table, setting) -> boolW(table, (BoolSetting) setting));
         factories.put(IntSetting.class, (table, setting) -> intW(table, (IntSetting) setting));
+        factories.put(LongSetting.class, (table, setting) -> longW(table, (LongSetting) setting));
         factories.put(DoubleSetting.class, (table, setting) -> doubleW(table, (DoubleSetting) setting));
         factories.put(StringSetting.class, (table, setting) -> stringW(table, (StringSetting) setting));
         factories.put(EnumSetting.class, (table, setting) -> enumW(table, (EnumSetting<? extends Enum<?>>) setting));
@@ -72,6 +74,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
         factories.put(StringListSetting.class, (table, setting) -> stringListW(table, (StringListSetting) setting));
         factories.put(BlockPosSetting.class, (table, setting) -> blockPosW(table, (BlockPosSetting) setting));
         factories.put(ColorListSetting.class, (table, setting) -> colorListW(table, (ColorListSetting) setting));
+        factories.put(FileSetting.class, (table, setting) -> fileW(table, (FileSetting) setting));
         factories.put(FontFaceSetting.class, (table, setting) -> fontW(table, (FontFaceSetting) setting));
         factories.put(Vector3dSetting.class, (table, setting) -> vector3dW(table, (Vector3dSetting) setting));
         factories.put(KeyboardHud.CustomKeyListSetting.class, (table, setting) -> customKeyListW(table, (KeyboardHud.CustomKeyListSetting) setting));
@@ -185,6 +188,16 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
 
     private void intW(WTable table, IntSetting setting) {
         WIntEdit edit = table.add(theme.intEdit(setting.get(), setting.min, setting.max, setting.sliderMin, setting.sliderMax, setting.noSlider)).expandX().widget();
+
+        edit.action = () -> {
+            if (!setting.set(edit.get())) edit.set(setting.get());
+        };
+
+        reset(table, setting, () -> edit.set(setting.get()));
+    }
+
+    private void longW(WTable table, LongSetting setting) {
+        WLongEdit edit = table.add(theme.longEdit(setting.get(), setting.min, setting.max)).expandX().widget();
 
         edit.action = () -> {
             if (!setting.set(edit.get())) edit.set(setting.get());
@@ -496,6 +509,25 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
     private void customKeyListW(WTable table, KeyboardHud.CustomKeyListSetting setting) {
         WTable wtable = table.add(theme.table()).expandX().widget();
         KeyboardHud.fillTable(theme, wtable, setting);
+    }
+
+    private void fileW(WTable table, FileSetting setting) {
+        WHorizontalList list = table.add(theme.horizontalList()).expandX().widget();
+
+        WButton selectFile = list.add(theme.button("Select File")).widget();
+
+        WLabel fileName = list.add(theme.label(fileName(setting))).widget();
+
+        selectFile.action = () -> FileDialogs.openFile(setting.filter, file -> {
+            setting.set(file);
+            fileName.set(fileName(setting));
+        });
+
+        reset(table, setting, () -> fileName.set(fileName(setting)));
+    }
+
+    private static String fileName(FileSetting setting) {
+        return setting.get() != null && setting.get().exists() ? setting.get().getName() : "No file selected.";
     }
 
     // Other
