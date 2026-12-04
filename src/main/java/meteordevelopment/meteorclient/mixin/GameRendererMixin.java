@@ -6,6 +6,8 @@
 package meteordevelopment.meteorclient.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -16,6 +18,9 @@ import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.render.RenderAfterWorldEvent;
 import meteordevelopment.meteorclient.renderer.MeteorRenderPipelines;
 import meteordevelopment.meteorclient.renderer.NightModeRenderer;
+import meteordevelopment.meteorclient.renderer.NightHandRenderer;
+import meteordevelopment.meteorclient.renderer.NightAtmosphere;
+import meteordevelopment.meteorclient.renderer.MotionBlurRenderer;
 import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
@@ -30,6 +35,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
@@ -66,6 +72,14 @@ public abstract class GameRendererMixin {
 
     @Unique
     private final NightModeRenderer nightModeRenderer = new NightModeRenderer();
+    @Unique
+    private final NightHandRenderer nightHandRenderer = new NightHandRenderer();
+
+    @Unique
+    private final MotionBlurRenderer motionBlurRenderer = new MotionBlurRenderer();
+
+    @Shadow @Final
+    private Projection hudProjection;
 
     @Unique
     private final PoseStack matrices = new PoseStack();
@@ -94,7 +108,7 @@ public abstract class GameRendererMixin {
 
     @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"), index = 4)
     private boolean meteor$nightModeNeedsWorldDepth(boolean original) {
-        return original || nightModeRenderer.needsWorldDepth();
+        return original || nightModeRenderer.needsWorldDepth() || motionBlurRenderer.needsWorldDepth();
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V"))
@@ -102,6 +116,7 @@ public abstract class GameRendererMixin {
         if (!Utils.canUpdate()) return;
 
         nightModeRenderer.render(projectionMatrix, cameraState);
+        motionBlurRenderer.renderWorld(projectionMatrix, cameraState);
 
         Profiler.get().push(MeteorClient.MOD_ID + "_render");
 
@@ -156,6 +171,38 @@ public abstract class GameRendererMixin {
     @Inject(method = {"close", "resetData", "onResourceManagerReload"}, at = @At("HEAD"))
     private void meteor$resetNightMode(CallbackInfo ci) {
         nightModeRenderer.close();
+        nightHandRenderer.close();
+        NightAtmosphere.reset();
+        motionBlurRenderer.close();
+    }
+
+    @Inject(method = "render", at = @At("HEAD"))
+    private void meteor$beginMotionFrame(CallbackInfo ci) {
+        motionBlurRenderer.beginFrame();
+        nightHandRenderer.frame();
+    }
+
+    @WrapOperation(method = "render3dHud", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
+    private void meteor$motionHand(GameRenderer instance, CameraRenderState camera, PlayerRenderState player,
+                                   GpuTextureView depth, Operation<Void> original) {
+        boolean capture = motionBlurRenderer.beginHand(hudProjection.getMatrix(new Matrix4f()), player);
+        boolean nightCapture = nightHandRenderer.begin(hudProjection.getMatrix(new Matrix4f()), player);
+        boolean success = false;
+        try {
+            original.call(instance, camera, player, depth);
+            success = true;
+        } finally {
+            try {
+                if (capture) motionBlurRenderer.finishHand(success);
+            } finally {
+                if (nightCapture) nightHandRenderer.finish(success);
+            }
+        }
+    }
+
+    @ModifyExpressionValue(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;getColorTextureView()Lcom/mojang/renderpearl/api/textures/GpuTextureView;"))
+    private GpuTextureView meteor$motionHandColor(GpuTextureView original) {
+        return motionBlurRenderer.handTarget(original);
     }
 
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F", ordinal = 0))

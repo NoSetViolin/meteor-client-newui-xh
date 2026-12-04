@@ -6,6 +6,7 @@
 package meteordevelopment.meteorclient.mixin;
 
 import com.mojang.renderpearl.api.commands.RenderPass;
+import meteordevelopment.meteorclient.renderer.NightAtmosphere;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.Ambience;
 import net.minecraft.client.CloudStatus;
@@ -21,5 +22,8 @@ public abstract class CloudRendererMixin {
     private void onRenderClouds(CloudStatus cloudStatus, RenderPass renderPass, CallbackInfo ci) {
         Ambience ambience = Modules.get().get(Ambience.class);
         if (ambience.isActive() && ambience.endSky.get()) ci.cancel();
+        var night = NightAtmosphere.settings();
+        // The replacement sky already contains soft cloud structure. Restore vanilla on disable.
+        if (night != null && NightAtmosphere.overworld() && night.sky.get() && NightAtmosphere.amount() > .01f) ci.cancel();
     }
 }

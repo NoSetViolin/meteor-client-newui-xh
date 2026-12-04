@@ -3,6 +3,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import meteordevelopment.meteorclient.renderer.MeteorRenderPipelines;
+import meteordevelopment.meteorclient.renderer.NightPipelines;
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
 
@@ -22,9 +23,28 @@ public class NightModeStartupCheck implements ClientModInitializer {
         CompletableFuture.delayedExecutor(12, TimeUnit.SECONDS).execute(() ->
             Minecraft.getInstance().execute(() -> {
                 try {
+                    if (Boolean.getBoolean("nightmode.auroraCheck")) {
+                        NightAuroraWorldCheck.start();
+                        return;
+                    }
+                    if (Boolean.getBoolean("nightmode.worldCheck")) {
+                        NightModeWorldCheck.start();
+                        return;
+                    }
                     Minecraft client = Minecraft.getInstance();
                     var target = client.gameRenderer.mainRenderTarget();
                     var layout = RenderPassLayout.simple("NightMode startup check", target.getColorTexture().getFormat());
+                    for (RenderPipeline pipeline : new RenderPipeline[]{
+                        NightPipelines.SKY, NightPipelines.CURTAIN, NightPipelines.MASK,
+                        NightPipelines.OUTLINE, NightPipelines.WISPS
+                    }) {
+                        var actualLayout = pipeline == NightPipelines.MASK
+                            ? RenderPassLayout.simple("NightMode mask", target.getColorTexture().getFormat(),
+                                target.getDepthTexture().getFormat()) : layout;
+                        if (RenderSystem.getCompiledPipeline(pipeline, actualLayout.subpass(0)) == null) {
+                            throw new AssertionError("Aurora pipeline failed: " + pipeline.getLocation());
+                        }
+                    }
                     for (RenderPipeline pipeline : new RenderPipeline[]{
                         MeteorRenderPipelines.NIGHT_MODE_COPY, MeteorRenderPipelines.NIGHT_MODE
                     }) {

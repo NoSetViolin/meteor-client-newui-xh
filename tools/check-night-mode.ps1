@@ -23,6 +23,8 @@ Push-Location $nightProject
 try {
     & java --enable-native-access=ALL-UNNAMED -cp ($nightClasspath -join ';') tools/NightModeShaderCheck.java $BenchmarkSeconds
     if ($LASTEXITCODE -ne 0) { throw "NightMode checks failed ($LASTEXITCODE)." }
+    & java --enable-native-access=ALL-UNNAMED -cp (($nightClasspath + (Join-Path $nightProject 'build/classes/java/main')) -join ';') tools/NightAuroraShaderCheck.java
+    if ($LASTEXITCODE -ne 0) { throw "Aurora checks failed ($LASTEXITCODE)." }
 } finally {
     Pop-Location
 }

@@ -90,12 +90,15 @@ public final class NightModeRenderer implements AutoCloseable {
             data.z = wrap(camera.pos.z + drift * 0.5);
             data.depth = useDepth ? 1 : 0;
             data.strength = settings.strength.get().floatValue() * fade * fade * (3 - 2 * fade);
-            data.exposure = settings.exposure.get().floatValue();
-            data.tint = settings.tint.get().floatValue();
+            boolean aurora = settings.mode.get() == NightMode.Mode.Aurora && !shaderPack;
+            data.exposure = (aurora ? settings.auroraExposure : settings.exposure).get().floatValue();
+            data.tint = aurora ? 0 : settings.tint.get().floatValue();
             data.hue = settings.hue.get().floatValue();
-            data.skyDarkness = settings.skyDarkness.get().floatValue();
+            data.skyDarkness = aurora ? 0 : settings.skyDarkness.get().floatValue();
             data.fog = useFog ? settings.fogDensity.get().floatValue() : 0;
-            float distance = Math.max(16, mc.options.getEffectiveRenderDistance() * 16);
+            // A high chunk view distance must not push all visible fog beyond the scene.
+            float distance = Math.max(16, Math.min(mc.options.getEffectiveRenderDistance() * 16,
+                settings.fogDistance.get().floatValue()));
             data.start = distance * settings.fogStart.get().floatValue();
             data.end = distance * 0.85f;
             data.variation = settings.fogVariation.get().floatValue();

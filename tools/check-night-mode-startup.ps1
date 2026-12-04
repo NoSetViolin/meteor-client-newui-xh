@@ -1,7 +1,10 @@
 param(
     [Parameter(Mandatory = $true)][string]$MinecraftHome,
     [Parameter(Mandatory = $true)][string]$Version,
-    [Parameter(Mandatory = $true)][string]$JavaHome
+    [Parameter(Mandatory = $true)][string]$JavaHome,
+    [string]$WorldSource,
+    [switch]$AuroraCheck,
+    [switch]$Benchmark
 )
 $ErrorActionPreference = 'Stop'
 $nightProject = Split-Path $PSScriptRoot -Parent
@@ -45,28 +48,56 @@ $nightFabricApi = @(Get-ChildItem -LiteralPath (Join-Path $nightVersionDir 'mods
 if ($nightFabricApi.Count -ne 1) { throw 'Expected one installed Fabric API jar.' }
 Copy-Item -LiteralPath $nightFabricApi[0].FullName -Destination $nightMods
 
-& (Join-Path $JavaHome 'bin/javac.exe') -cp (($nightClasspath + $nightMeteorJar) -join ';') -d $nightClasses `
-    (Join-Path $PSScriptRoot 'NightModeStartupCheck.java')
+# Orbit is nested in the mod, so expose it only to javac for the test fixture.
+$nightFixtureLibraries = Join-Path $nightRun 'fixture-libraries'
+New-Item -ItemType Directory -Path $nightFixtureLibraries -Force | Out-Null
+$nightArchive = [System.IO.Compression.ZipFile]::OpenRead($nightMeteorJar)
+try {
+    foreach ($nightEntry in $nightArchive.Entries) {
+        if ($nightEntry.FullName -match '^META-INF/jars/orbit-.*\.jar$') {
+            $nightOrbit = Join-Path $nightFixtureLibraries $nightEntry.Name
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($nightEntry, $nightOrbit)
+        }
+    }
+} finally { $nightArchive.Dispose() }
+& (Join-Path $JavaHome 'bin/javac.exe') -cp (($nightClasspath + $nightMeteorJar + $nightOrbit) -join ';') -d $nightClasses `
+    (Join-Path $PSScriptRoot 'NightModeStartupCheck.java') (Join-Path $PSScriptRoot 'NightModeWorldCheck.java') `
+    (Join-Path $PSScriptRoot 'NightAuroraWorldCheck.java') (Join-Path $PSScriptRoot 'NightAuroraTiming.java') `
+    (Join-Path $PSScriptRoot 'NightAuroraTimingMixins.java')
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile startup fixture.' }
 @{
     schemaVersion = 1; id = 'night-mode-startup-check'; version = '1.0.0'; environment = 'client'
     entrypoints = @{ client = @('NightModeStartupCheck') }
+    mixins = @('night-timing.mixins.json')
     depends = @{ 'meteor-client' = '*'; fabricloader = '*' }
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $nightClasses 'fabric.mod.json') -Encoding utf8
+@{
+    required = $true; package = 'nightcheck.mixin'; compatibilityLevel = 'JAVA_25'
+    client = @('FrameTimingMixin'); injectors = @{ defaultRequire = 1 }
+} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $nightClasses 'night-timing.mixins.json') -Encoding utf8
 & (Join-Path $JavaHome 'bin/jar.exe') --create --file (Join-Path $nightMods 'night-mode-startup-check.jar') -C $nightClasses .
 if ($LASTEXITCODE -ne 0) { throw 'Could not package startup fixture.' }
 
-@('preferredGraphicsBackend:"vulkan"', 'fullscreen:false', 'maxFps:30', 'renderDistance:2',
+@('preferredGraphicsBackend:"vulkan"', 'fullscreen:false', 'pauseOnLostFocus:false', $(if ($Benchmark) { 'maxFps:120' } else { 'maxFps:30' }), 'renderDistance:12',
     'simulationDistance:5', 'soundCategory_master:0.0') |
     Set-Content -LiteralPath (Join-Path $nightRun 'options.txt') -Encoding utf8
 $nightArguments = @(
-    '-Xmx2G', '--enable-native-access=ALL-UNNAMED',
+    '-Xmx3G', '--enable-native-access=ALL-UNNAMED', "-Dnightmode.worldCheck=$([bool]$WorldSource)",
+    "-Dnightmode.auroraCheck=$([bool]$AuroraCheck)",
+    "-Dnightmode.benchmark=$([bool]$Benchmark)",
     '-cp', ($nightClasspath -join ';'), $nightVersion.mainClass,
     '--username', 'NightModeCheck', '--version', $Version,
     '--gameDir', $nightRun, '--assetsDir', (Join-Path $MinecraftHome 'assets'),
     '--assetIndex', $nightVersion.assetIndex.id, '--uuid', '00000000000000000000000000000001',
     '--accessToken', '0', '--userType', 'legacy', '--width', '854', '--height', '480'
 )
+if ($WorldSource) {
+    $nightWorld = Join-Path $nightRun 'saves/night-mode-fixture'
+    New-Item -ItemType Directory -Path $nightWorld -Force | Out-Null
+    Get-ChildItem -LiteralPath (Resolve-Path -LiteralPath $WorldSource).Path -Force |
+        Where-Object Name -ne 'session.lock' | Copy-Item -Destination $nightWorld -Recurse
+    $nightArguments += @('--quickPlaySingleplayer', 'night-mode-fixture')
+}
 $nightArgumentFile = Join-Path $nightRun 'launch.args'
 $nightArguments | ForEach-Object { '"' + $_.Replace('\', '/').Replace('"', '\"') + '"' } |
     Set-Content -LiteralPath $nightArgumentFile -Encoding utf8

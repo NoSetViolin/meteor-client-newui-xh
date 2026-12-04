@@ -8,6 +8,8 @@ package meteordevelopment.meteorclient.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import meteordevelopment.meteorclient.renderer.NightSkyRenderer;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.world.Ambience;
 import net.minecraft.client.Camera;
@@ -18,12 +20,30 @@ import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SkyRenderer.class)
 public abstract class SkyRendererMixin {
+    @Unique private final NightSkyRenderer meteor$nightSky = new NightSkyRenderer();
+
+    @Inject(method = "prepare", at = @At("HEAD"))
+    private void meteor$prepareAurora(SkyRenderState state, CallbackInfo ci) {
+        meteor$nightSky.prepare(state);
+    }
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void meteor$renderAurora(SkyRenderState state, RenderPass pass, org.joml.Vector4f fogColor, CallbackInfo ci) {
+        meteor$nightSky.render(pass);
+    }
+
+    @Inject(method = "close", at = @At("HEAD"))
+    private void meteor$closeAurora(CallbackInfo ci) {
+        meteor$nightSky.close();
+    }
+
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void updateRenderState(ClientLevel level, float partialTicks, Camera camera, SkyRenderState state, CallbackInfo ci) {
         Ambience ambience = Modules.get().get(Ambience.class);

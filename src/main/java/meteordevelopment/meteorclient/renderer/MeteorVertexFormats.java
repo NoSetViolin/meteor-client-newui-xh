@@ -18,6 +18,13 @@ public abstract class MeteorVertexFormats {
         .addAttribute("Position", GpuFormat.RG32_FLOAT) // 2 floats (x, y)
         .build();
 
+    public static final VertexFormat MOTION = VertexFormat.builder(STEP_RATE)
+        .addAttribute("Position", GpuFormat.RGBA32_FLOAT)
+        .addAttribute("Previous", GpuFormat.RGBA32_FLOAT)
+        .addAttribute("Texture", GpuFormat.RG32_FLOAT)
+        .addAttribute("Coverage", GpuFormat.RG32_FLOAT)
+        .build();
+
     // POS2_COLOR: 2D position + RGBA color (4 bytes, normalized)
     public static final VertexFormat POS2_COLOR = VertexFormat.builder(STEP_RATE)
         .addAttribute("Position", GpuFormat.RG32_FLOAT) // 2 floats (x, y)

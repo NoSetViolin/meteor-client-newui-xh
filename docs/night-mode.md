@@ -1,73 +1,144 @@
 # NightMode
 
-Render → **Night Mode** (`night-mode`, search alias `nightmode`) grades the world
-with a blue-violet shadow tint, lower exposure, and slowly drifting, uneven distance
-fog. It does not change server time, block light, or other modules' saved settings.
-The module is disabled by default.
+Render → **Night Mode** (`night-mode`, alias `nightmode`) now defaults to **Aurora**:
+a pink procedural sky, three animated aurora curtains, colored native skylight,
+uneven neutral-white distance fog, thin flowing item contours with sparse luminous
+cracks, and three drifting lights/trails around each held sword. The module itself
+remains disabled by default. **Classic** retains the original blue-violet grading.
+Neither mode changes server time, block-light levels or another module's saved settings.
+
+## Source and adaptations
+
+The sky curtain geometry, direction-space sky noise, item-mask/edge approach and
+wisp motion/ribbon algorithms are adapted from Matr1ze/NeoRaven commit
+`5206cbb161cba2cced9324e7aa773df403ab196d`. See
+`src/main/resources/META-INF/licenses/NeoRaven-NightMode.md` for provenance.
+Legacy GL calls are replaced by RenderPearl pipelines, explicit GLSL 330 inputs and
+uniform blocks. No dependency on a shader-pack loader is added.
+
+The final hand design follows the requested revision: **one physical pixel inward**,
+animated two-color flow and sparse hairline cracks. There is no mask dilation,
+blurred outline, broad glow or uniform surface fill. The procedural cracks use
+separate projected item bounds for each hand; they are an artistic effect, not
+material damage or texture-space geometry. Sword wisps remain independently optional.
 
 ## Controls
 
-The General group contains strength (default 0.65), blue-to-violet hue (0.3), and
-atmosphere fog (on). The initially collapsed Advanced Color/Fog groups expose:
-
 | Setting | Default | Meaning |
 |---|---:|---|
-| Exposure | -1.15 stops | Exposure adjustment at full strength; warm highlights receive less darkening |
-| Tint | 0.45 | Primarily shadows and midtones |
-| Sky darkness | 0.35 | Additional depth-masked sky grading |
-| Fog density | 1 | Exponential distance extinction |
-| Start distance | 0.25 | Fraction of effective render distance |
-| Variation | 0.65 | Strength of broad and fine fog patches; zero gives uniform distance fog |
-| Flow speed | 0.6 blocks/s | Continuous drift; zero freezes it |
+| Mode | Aurora | Aurora or original Classic grading |
+| Strength | 0.65 | Master effect strength |
+| Custom sky | On | Replaces the Overworld sky; soft procedural cloud structure replaces vanilla block clouds |
+| Sky color | 170, 122, 151 | Grey-pink base |
+| Aurora color | 255, 128, 199 | Pink curtains, item contour and wisps |
+| Second color | 228, 194, 255 | Pale-violet curtain tops and flowing item accent |
+| Aurora brightness / speed | 1 / 1 | Curtain brightness and shared animation rate; zero speed freezes patterns |
+| Skylight tint | 0.3 | Changes native skylight color, scaled by strength; zero disables tint |
+| Aurora exposure | 0 | Independent exposure, leaving Classic settings intact |
+| Item glow / glow strength | On / 0.75 | Persisted keys for the thin flowing contour and sparse cracks |
+| Sword wisps | On | Three independent smooth random paths, not synchronized circles |
+| Trail lifetime | 0.35 s | Time-based fading, capped at 160 samples per light |
+| Atmosphere fog | On | Neutral-white distance fog |
+| Density / distance | 1.6 / 160 blocks | Exponential attenuation; distance capped by effective view distance |
+| Start distance / variation | 0.15 / 0.65 | Clear near field and broad/fine density variation |
+| Flow speed | 0.6 blocks/s | White fog drift; zero freezes it |
 
-Fog approaches its strong range at 85% of the effective render distance.
-Coverage is bounded to retain silhouettes. “Soft distance” comes from reduced
-contrast and atmospheric extinction, not a depth-of-field blur.
-The standard setting reset and module persistence mechanisms apply.
+At >=10 chunks, default fog begins at 24 blocks and becomes strong near 136 blocks.
+It preserves faint distant silhouettes and fades the horizon toward the same white.
+Classic-only hue, exposure, tint and sky-darkness values remain saved and are hidden
+in Aurora mode. New mode defaults to Aurora even for older configs without that key.
 
-## Rendering and resource lifetime
+## Rendering and lifetime
 
-- `GameRendererMixin` invokes the renderer after the world draw and before Meteor
-  3D overlays and vanilla's hand/HUD depth clear. HUD, menus, the first-person
-  hand, and Meteor overlays are not graded by this pass. Vanilla world-rendered
-  labels and debug gizmos are already part of the scene and can be graded.
-- One same-size color snapshot and one fullscreen grading/fog pass. The snapshot
-  and final pass replace color without alpha blending. The sampled main depth
-  image is never attached to the effect pass.
-- The exact world projection (including view bob, hurt bob, and nausea) and camera
-  view rotation reconstruct positions. Minecraft 26.4's reversed Z and both
-  device clip-space Z conventions are supported; zero depth identifies the sky.
-- Two periodic value-noise octaves (64- and 16-block cell sizes) modulate fog
-  density. World coordinates are wrapped in double precision before upload to
-  keep noise stable far from the origin. No stochastic frame noise, temporal
-  history, volumetric raymarch, extra noise textures, or GPU-to-CPU readback.
-- Vanilla's consistent-depth path is requested while the effect is visible,
-  including fade-out, so always-on-top gizmos cannot clear the scene depth first.
-- Enable/disable transitions last approximately 0.3 seconds. Buffers are allocated
-  lazily, reused, recreated on size/format changes, and released after fade-out,
-  world reset/disconnect, resource reload, or renderer close. Dimension changes
-  reset the effect's transient state. An inactive effect performs no GPU work.
-- CPU profiling section: `meteor_night_mode`.
+- A native sky-pass hook draws the background and 3 × 56-column curtains before
+  terrain/transparency. It is not a final-screen sky replacement. World direction
+  is fixed while ribbon shape/stripes drift; no volumetric raymarch is used.
+- The native lightmap extractor rebuilds untinted values before applying skylight
+  chromatic adaptation. Block-light tint, ambient darkness and light levels remain
+  native. This is approximate environment lighting, not directional aurora shadows.
+- World postprocessing still uses one color copy and one combined exposure/white-fog
+  pass before overlays and the hand depth clear. In Aurora mode, Classic full-screen
+  color tint and sky darkening are disabled.
+- The two periodic fog-noise octaves retain world anchoring, coordinate wrapping,
+  reversed-Z handling and the exact world projection including view bob/nausea.
+- Hand effects observe the actual prepared item vertex stream. Native hands draw
+  once; captured item geometry is replayed into a native-resolution alpha/hand-ID
+  mask with its own depth, then a single contour/crack pass is composited. Entity
+  model submits (including arms) are excluded; baked items and special item models
+  are supported. Map-specific/custom feature renderers outside these paths may not
+  receive the effect.
+- MotionBlur and NightMode share the vertex-observer entry point. Contours/wisps
+  composite after hand MotionBlur, so they do not enter its temporal history.
+- Wisps follow the visible projected bounds of the actual sword geometry. Three
+  soft light heads and tapered multi-layer ribbons are batched into one draw. They
+  do not light nearby blocks, fly toward combat targets or render in third person.
+- No production GPU readback, full-world rerender, global Bloom or temporal fog
+  history. Buffers are lazy/reused and released on disable, world changes, resource
+  reset and renderer close. Resize rebuilds dependent targets. Switches fade over
+  about 0.3 seconds; trails clear on item/view changes and long frame gaps.
+- Profiling sections: `meteor_night_mode`, `meteor_night_hand`.
 
 ## Compatibility boundaries
 
 | Situation | Behavior |
 |---|---|
-| Normal Overworld | Grading, sky darkening, distance fog |
-| Nether or End | Grading and sky darkening, no additional distance fog |
-| Underwater, lava, powder snow | Preserve native environmental fog; no additional distance fog |
-| Blindness/darkness blocking the sky | Do not add distance fog |
-| No Render → fog | Grading remains; additional distance fog disabled |
-| Fullbright / Ambience | Grade the existing rendered result; settings stay unchanged |
-| Active Iris shader pack | Grading only, without depth-dependent sky or fog processing |
-| No usable depth | Grading-only fallback |
+| Overworld | Aurora sky, skylight tint, white fog and first-person item effects |
+| Nether / End | Native skies/light; first-person item effects remain available |
+| Underwater/lava/powder snow or sky-blocking effects | Native environmental fog, no additional white fog or aurora sky |
+| NoRender fog | Additional white fog disabled |
+| Fullbright | Its native brightness override remains authoritative |
+| Xray | No Aurora sky or skylight override |
+| Ambience custom sky | NightMode's enabled Aurora sky takes visual precedence without changing Ambience settings |
+| Active Iris shader pack | Existing grading-only fallback; new sky/light/item effects disabled |
+| No usable world depth | Exposure/grading fallback; no depth-dependent fog |
 
-The fog uses the depth supplied by the world renderer. Transparent surfaces
-without their own depth contribution (for example certain glass/particle paths)
-inherit the opaque surface behind them; this is a screen-space approximation,
-not a material-aware volumetric medium. Validate glass, water, clouds and
-particles in the actual transparency modes before claiming full compatibility.
-Sodium and Iris in-game validation are separate from shader compilation.
+Screen-space fog still uses opaque scene depth behind some transparent surfaces;
+it is not a material-aware volume. Shader-pack, Sodium, custom item-model and
+transparency combinations require their own actual-game validation.
+
+## Aurora verification
+
+Build first with `./gradlew.bat build --offline`, then run
+`./tools/check-night-mode.ps1`. This runs both the existing fog GPU suite and the
+Aurora shader/motion suite, including exact thin-edge coverage, no halo outside the
+mask, sparse cracks, animated flow, zero-strength identity and bounded trails.
+
+Use `./tools/check-night-mode-startup.ps1` with the installed Minecraft/Java arguments
+below and `-WorldSource <save> -AuroraCheck` for real Vulkan captures. The fixture
+copies the save and verifies pink sky pixels, nearby white-block skylight changes,
+localized hand contours, visible wisps and native mask transparency. It exercises
+both MotionBlur modes, dual swords and bare hands. A runtime-only success is not
+sufficient: image assertions must pass and `night-aurora-world.ok` must be written.
+
+Add `-Benchmark` for a fixed-scene 1080p/1440p on/off comparison. Each case warms up
+for 3 seconds and records 60 seconds. `night-aurora-performance.md` reports GPU
+GameRenderer timestamps, CPU render wall times and frame interval median/P95.
+These are real Vulkan scene measurements, not a cross-hardware guarantee.
+
+The existing white-fog-only world fixture runs without `-AuroraCheck` in Classic mode.
+The historical measurements below describe earlier grading/fog revisions.
+
+## Current thin-contour revision measurements
+
+On the RTX 4070 SUPER, actual Vulkan captures passed the sky/light/item image
+assertions. The standalone GPU suites passed **46 fog + 23 Aurora/motion assertions**.
+The final contour uses one physical pixel and sparse flowing cracks, with independent
+wisps. With a fixed 12-chunk test scene, 3 seconds warm-up and 60 seconds per case:
+
+| Resolution | GPU off median | GPU on median | Median delta | GPU on P95 |
+|---|---:|---:|---:|---:|
+| 1920×1080 | 0.193 ms | 0.339 ms | 0.145 ms | 0.476 ms |
+| 2560×1440 | 0.266 ms | 0.472 ms | 0.205 ms | 0.481 ms |
+
+Deltas use unrounded values. Each case recorded over 7,100 frames. These timestamps
+enclose GameRenderer.render; they exclude presentation. Frame intervals were
+limited to about 8.35 ms by the 120 FPS cap. See
+`build/reports/night-aurora-performance.md`. This measures this scene/device, not
+dense builds or every resource pack. No installed mod or original save was changed.
+
+The final Vulkan lifecycle run also passed special-item masks (trident/shield),
+third-person cleanup, sword swings, native-resolution mask resize, disabled-resource
+release and resource reload. The Classic white-fog world regression passed as well.
 
 ## Verification
 
@@ -89,7 +160,7 @@ synthetic distant plane, RGBA8 scene targets and D32F depth. These numbers do no
 measure Minecraft frame time, render graph overhead, or compatibility. The
 disabled timer baseline contains no draws.
 
-### Recorded checks (2026-12-04)
+### Original blue-fog measurements (2026-12-04, historical)
 
 `build --offline` passed, and the new module/renderer/shader were verified in
 `meteor-client-26.4-pre-3-local.jar`. The real GPU regression suite passed all
@@ -141,6 +212,38 @@ the built jar and installed Fabric API into the isolated run, uses a synthetic
 offline identity, and shares only installed libraries/assets. Offline Realms
 authentication errors are expected. It does not replace the user's mod or load
 their worlds. The fixture is test-only and is not included in the shipped jar.
+
+### White-fog world regression
+
+The white-fog revision also passes 46 standalone GPU assertions. To exercise the
+actual Vulkan world render, add `-WorldSource <path-to-a-saved-world>` to the startup
+script. It copies that world into a unique test directory, then builds controlled
+white-concrete targets at 16, 80 and 160 blocks in the **copy**. It never edits the
+source save. The fixture captures grading-only, default white fog, and dense fog,
+and reads depth before the hand pass clears it.
+
+Success requires `night-mode-world-capture.ok` with a PASS result and normal
+shutdown. Pixel assertions require unchanged near-field color, visibly whiter
+mid-distance geometry, and nearly neutral, dense white fog on distant geometry.
+Actual 854×480 Vulkan captures on the RTX 4070 SUPER gave:
+
+| Target distance | Grading only (RGB) | Default white fog (RGB) |
+|---|---|---|
+| ~16 blocks | 100, 103, 112 | 100, 103, 112 |
+| ~80 blocks | 101, 106, 117 | 150, 155, 163 |
+| ~160 blocks | 104, 109, 122 | 202, 207, 213 |
+
+The far target's sampled depth reconstructed to 159.5 blocks, matching its actual
+distance from the camera. This distinguishes actual world rendering from merely
+compiling the shader. Natural-scene aesthetics and the broader compatibility
+matrix below still need separate coverage.
+
+The white-fog revision was also remeasured with 100 warm-up frames and **10 seconds
+per mode**, using the current fog defaults. Copy + grading + fog on the RTX 4070
+SUPER measured 0.0727 ms median / 0.0737 ms P95 at 1080p, and 0.1249 ms median /
+0.1290 ms P95 at 1440p. These are standalone OpenGL shader timings, not Vulkan
+world frame timings or a controlled before/after performance comparison. The
+effect still uses the same two passes and no extra production readbacks.
 
 ### In-game acceptance still required
 

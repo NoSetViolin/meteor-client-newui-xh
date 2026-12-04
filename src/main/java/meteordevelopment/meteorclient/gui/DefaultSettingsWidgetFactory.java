@@ -93,7 +93,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
 
         // Calculate width and set it as minimum width
         list.calculateSize();
-        list.minWidth = list.width;
+        if (!(mc.gui.screen() instanceof ModuleScreen)) list.minWidth = list.width;
 
         // Remove hidden settings
         for (RemoveInfo removeInfo : removeInfoList) {
@@ -115,8 +115,8 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
 
         WTable table = section.add(theme.table()).expandX().widget();
         if (material) {
-            table.horizontalSpacing = 10;
-            table.verticalSpacing = 6;
+            table.horizontalSpacing = 8;
+            table.verticalSpacing = 4;
         }
 
         RemoveInfo removeInfo = null;
@@ -138,7 +138,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
             if (material) {
                 double labelWidth = mc.gui.screen() instanceof ModuleScreen moduleScreen
                     ? moduleScreen.materialSettingLabelWidth() : 150;
-                labelCell.minWidth(labelWidth).centerY().padVertical(6);
+                labelCell.minWidth(labelWidth).centerY().padVertical(7);
             }
             else labelCell.top().marginTop(settingTitleTopMargin());
             labelCell.widget().tooltip = setting.description;
@@ -223,7 +223,7 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
     private void stringW(WTable table, StringSetting setting) {
         CharFilter filter = setting.filter == null ? (_, _) -> true : setting.filter;
         Cell<WTextBox> cell = table.add(theme.textBox(setting.get(), setting.placeholder, filter, setting.renderer));
-        if (setting.wide) cell.minWidth(Utils.getWindowWidth() - Utils.getWindowWidth() / 4.0);
+        if (setting.wide && !(mc.gui.screen() instanceof ModuleScreen)) cell.minWidth(Utils.getWindowWidth() - Utils.getWindowWidth() / 4.0);
 
         WTextBox textBox = cell.expandX().widget();
         textBox.action = () -> setting.set(textBox.get());

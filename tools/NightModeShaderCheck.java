@@ -130,8 +130,9 @@ public class NightModeShaderCheck {
         data[25] = 0;
         draw(true);
         float[] farClear = pixel(128, 128);
-        require("distant scene converges toward fog color", farFog[0] < farClear[0] - 0.05f);
-        require("distant silhouettes are not erased", farFog[0] > 0.117f);
+        require("distant white fog is clearly brighter than graded terrain", farFog[0] > farClear[0] + 0.1f);
+        require("distant silhouettes are not erased", farFog[0] < 0.81f);
+        require("fog stays near neutral white", Math.abs(farFog[2] - farFog[0]) < 0.12f);
 
         defaults(true);
         data[28] = 0;
@@ -218,6 +219,7 @@ public class NightModeShaderCheck {
         report.add("# NightMode synthetic GPU benchmark");
         report.add("GPU: " + glGetString(GL_RENDERER));
         report.add("Two passes (scene copy + effect), RGBA8 targets, D32F depth, full-screen distant plane.");
+        report.add("White-fog defaults: density 1.6, start 24 blocks, strong range 136 blocks. " + seconds + " seconds per mode.");
         report.add("Includes GPU draw work only; not Minecraft frame time, CPU overhead, or an in-game compatibility test.");
         report.add("| Resolution | Mode | Samples | GPU median ms | GPU P95 ms |");
         report.add("|---|---|---:|---:|---:|");
@@ -227,9 +229,11 @@ public class NightModeShaderCheck {
             // Match the runtime's usual color format rather than the float regression targets.
             for (int texture : new int[]{source, snapshot, output}) upload(texture, GL_RGBA8, GL_RGBA, null);
             defaults(false);
+            data[26] = 24;
+            data[27] = 136;
             input(0.6f, 0.6f, 0.6f, 1, 190, GL_RGBA8);
             for (String mode : new String[]{"disabled", "grading", "grading + fog"}) {
-                data[25] = mode.equals("grading + fog") ? 1 : 0;
+                data[25] = mode.equals("grading + fog") ? 1.6f : 0;
                 boolean enabled = !mode.equals("disabled");
                 for (int i = 0; i < 100; i++) draw(enabled);
                 glFinish();

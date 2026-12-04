@@ -13,13 +13,12 @@ import meteordevelopment.meteorclient.gui.renderer.MenuWindowPosition;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 import meteordevelopment.meteorclient.gui.themes.meteor.widgets.pressable.WThemeModeButton;
+import meteordevelopment.meteorclient.gui.utils.Cell;
 import meteordevelopment.meteorclient.gui.widgets.WKeybind;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
 import meteordevelopment.meteorclient.gui.widgets.containers.WHorizontalList;
 import meteordevelopment.meteorclient.gui.widgets.containers.WSection;
-import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
-import meteordevelopment.meteorclient.gui.widgets.containers.WVerticalList;
 import meteordevelopment.meteorclient.gui.widgets.containers.WView;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
@@ -35,6 +34,7 @@ import meteordevelopment.orbit.EventHandler;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.nbt.CompoundTag;
 
+import java.util.BitSet;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -126,7 +126,7 @@ public class ModuleScreen extends WidgetScreen {
         private WIconButton favorite;
         private WThemeModeButton mode;
         private WActiveButton active;
-        private boolean twoColumns;
+        private static final int CONTENT_WIDTH = 590;
 
         private double plannedWidth;
         private double plannedHeight;
@@ -152,114 +152,100 @@ public class ModuleScreen extends WidgetScreen {
             if (view == null) return;
             view.clear();
 
-            WWidget custom = module.getWidget(theme);
-            twoColumns = true;
-
-            WHorizontalList columns = theme.horizontalList();
-            columns.spacing = 15;
-            WVerticalList left = theme.verticalList();
-            WVerticalList right = theme.verticalList();
-            left.spacing = 14;
-            right.spacing = 14;
-            columns.add(left).expandX();
-            columns.add(right).expandX();
-
-            int leftWeight = 0;
-            int rightWeight = 0;
+            WDetailGroups groups = view.add(new WDetailGroups()).expandX().widget();
             for (SettingGroup group : module.settings.groups) {
-                int visibleSettings = 0;
+                boolean visible = false;
                 for (Setting<?> setting : group) {
-                    if (setting.isVisible()) visibleSettings++;
+                    setting.lastWasVisible = setting.isVisible();
+                    visible |= setting.lastWasVisible;
                 }
-                if (visibleSettings == 0) continue;
+                if (!visible) continue;
 
                 Settings singleGroup = new Settings();
                 singleGroup.groups.add(group);
-                int groupWeight = visibleSettings + 1;
-
-                boolean addLeft = leftWeight <= rightWeight;
-                WVerticalList target = addLeft ? left : right;
-                target.add(theme.settings(singleGroup)).expandX();
-                if (addLeft) leftWeight += groupWeight;
-                else rightWeight += groupWeight;
+                groups.add(theme.settings(singleGroup)).expandX();
             }
 
-            boolean moduleOnLeft = leftWeight <= rightWeight;
-            WVerticalList moduleColumn = moduleOnLeft ? left : right;
-            WSection moduleSection = moduleColumn.add(theme.section("Module", true)).expandX().widget();
-            WTable moduleTable = moduleSection.add(theme.table()).expandX().widget();
-            moduleTable.horizontalSpacing = 10;
-            moduleTable.verticalSpacing = 6;
-
-            moduleTable.add(theme.label("Bind", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
-            keybind = moduleTable.add(theme.keybind(module.keybind)).expandX().widget();
+            WSection moduleSection = groups.add(theme.section("Module", true)).expandX().widget();
+            var rows = moduleSection.add(theme.verticalList()).expandX().widget();
+            rows.spacing = 4;
+            WHorizontalList bind = moduleRow(rows, "Bind");
+            keybind = bind.add(theme.keybind(module.keybind)).widget();
             keybind.actionOnSet = () -> Modules.get().setModuleToBind(module);
-            WButton reset = moduleTable.add(theme.button(GuiRenderer.RESET)).centerY().widget();
+            WButton reset = bind.add(theme.button(GuiRenderer.RESET)).widget();
+            reset.tooltip = "Reset";
             reset.action = keybind::resetBind;
-            moduleTable.row();
 
-            moduleTable.add(theme.label("Toggle on release", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
-            WCheckbox releaseToggle = moduleTable.add(theme.checkbox(module.toggleOnBindRelease)).expandCellX().right().widget();
+            WCheckbox releaseToggle = moduleRow(rows, "Toggle on release").add(theme.checkbox(module.toggleOnBindRelease)).widget();
             releaseToggle.action = () -> module.toggleOnBindRelease = releaseToggle.checked;
-            moduleTable.add(theme.label("")).minWidth(30);
-            moduleTable.row();
 
-            moduleTable.add(theme.label("Toggle notifications", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
-            WCheckbox feedbackToggle = moduleTable.add(theme.checkbox(module.chatFeedback)).expandCellX().right().widget();
+            WCheckbox feedbackToggle = moduleRow(rows, "Toggle notifications").add(theme.checkbox(module.chatFeedback)).widget();
             feedbackToggle.action = () -> module.chatFeedback = feedbackToggle.checked;
-            moduleTable.add(theme.label("")).minWidth(30);
-            moduleTable.row();
 
-            moduleTable.add(theme.label("Configuration", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
-            moduleTable.row();
-            WHorizontalList sharing = moduleTable.add(theme.horizontalList()).widget();
-            sharing.spacing = 8;
+            WHorizontalList sharing = moduleRow(rows, "Configuration");
             WButton copy = sharing.add(theme.button("Copy")).widget();
             copy.action = ModuleScreen.this::toClipboard;
             WButton paste = sharing.add(theme.button("Paste")).widget();
             paste.action = ModuleScreen.this::fromClipboard;
-            if (moduleOnLeft) leftWeight += 6;
-            else rightWeight += 6;
 
-            if (custom != null) {
-                WVerticalList customColumn = leftWeight <= rightWeight ? left : right;
-                customColumn.add(custom).expandX();
-            }
-
-            columns.calculateSize();
-            if (columns.width > theme.scale(594)) {
-                // Keep controls at their measured width rather than overlapping reset buttons.
-                twoColumns = false;
-                WVerticalList stacked = theme.verticalList();
-                stacked.spacing = 14;
-                stacked.add(left).expandX();
-                stacked.add(right).expandX();
-                view.add(stacked).expandX();
-            } else {
-                view.add(columns).expandX();
-            }
+            WWidget custom = module.getWidget(theme);
+            if (custom != null) view.add(custom).expandX().padTop(12);
             invalidate();
         }
 
-        private int moduleContentWeight(boolean hasCustomWidget) {
-            int weight = 6; // Permanent Module card: header plus five rows.
-
-            for (SettingGroup group : module.settings.groups) {
-                int visibleSettings = 0;
-                for (Setting<?> setting : group) {
-                    if (setting.isVisible()) visibleSettings++;
-                }
-
-                if (visibleSettings > 0) weight += visibleSettings + 1;
-            }
-
-            if (hasCustomWidget) weight += 4;
-            return weight;
+        private WHorizontalList moduleRow(WContainer rows, String title) {
+            WHorizontalList row = rows.add(theme.horizontalList()).expandX().widget();
+            row.spacing = 6;
+            row.add(theme.label(title)).expandCellX().padVertical(7);
+            return row;
         }
 
-        private int singleColumnCapacity() {
-            double availableHeight = getWindowHeight() * 0.52;
-            return Math.max(9, (int) Math.floor(availableHeight / theme.scale(42)));
+        private final class WDetailGroups extends WContainer {
+            private final BitSet pairedRows = new BitSet();
+
+            @Override
+            protected void onCalculateSize() {
+                // Reserve the scrollbar gutter before WView decides whether this layout needs it.
+                width = theme.scale(CONTENT_WIDTH - 12);
+                double gap = theme.scale(12);
+                double half = (width - gap) / 2;
+                height = 0;
+                pairedRows.clear();
+                for (int i = 0; i < cells.size(); i++) {
+                    Cell<?> first = cells.get(i);
+                    Cell<?> next = i + 1 < cells.size() ? cells.get(i + 1) : null;
+                    double rowHeight = first.widget().height;
+                    if (i > 0 && next != null && first.widget().width <= half && next.widget().width <= half) {
+                        pairedRows.set(i);
+                        rowHeight = Math.max(rowHeight, next.widget().height);
+                        i++;
+                    }
+                    height += rowHeight;
+                    if (i + 1 < cells.size()) height += gap;
+                }
+            }
+
+            @Override
+            protected void onCalculateWidgetPositions() {
+                double gap = theme.scale(12);
+                double half = (width - gap) / 2;
+                double top = y;
+                for (int i = 0; i < cells.size(); i++) {
+                    boolean pair = pairedRows.get(i);
+                    double rowHeight = place(cells.get(i), x, top, pair ? half : width);
+                    if (pair) rowHeight = Math.max(rowHeight, place(cells.get(++i), x + half + gap, top, half));
+                    top += rowHeight + gap;
+                }
+            }
+
+            private double place(Cell<?> cell, double left, double top, double columnWidth) {
+                cell.x = left;
+                cell.y = top;
+                cell.width = columnWidth;
+                cell.height = cell.widget().height;
+                cell.alignWidget();
+                return cell.height;
+            }
         }
 
         private boolean visibilityChanged() {
@@ -275,7 +261,7 @@ public class ModuleScreen extends WidgetScreen {
         public void calculateSize() {
             plannedWidth = theme.scale(NeverloseUi.DESIGN_WIDTH);
             plannedHeight = theme.scale(NeverloseUi.DESIGN_HEIGHT);
-            if (view != null) view.maxHeight = theme.scale(420);
+            if (view != null) view.maxHeight = theme.scale(444);
             super.calculateSize();
             width = plannedWidth;
             height = plannedHeight;
@@ -294,9 +280,6 @@ public class ModuleScreen extends WidgetScreen {
             y = position.y();
 
             back.x = x + theme.scale(12);
-            back.y = y + theme.scale(114);
-            back.width = theme.scale(168);
-            back.height = theme.scale(36);
             active.x = x + theme.scale(604);
             active.y = y + theme.scale(29);
             favorite.x = x + theme.scale(765);
@@ -305,7 +288,8 @@ public class ModuleScreen extends WidgetScreen {
             mode.y = y + theme.scale(29);
             view.x = x + theme.scale(216);
             view.y = y + theme.scale(112);
-            view.width = theme.scale(594);
+            view.width = theme.scale(CONTENT_WIDTH);
+            back.y = view.y + theme.scale(6) + (theme.textHeight() - back.height) / 2;
         }
 
         @Override
@@ -367,8 +351,8 @@ public class ModuleScreen extends WidgetScreen {
     private final class WBackButton extends WPressable {
         @Override
         protected void onCalculateSize() {
-            width = theme.scale(170);
-            height = theme.scale(31);
+            width = theme.scale(168);
+            height = theme.scale(36);
         }
 
         @Override
@@ -380,11 +364,10 @@ public class ModuleScreen extends WidgetScreen {
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             if (mouseOver) NeverloseUi.glass(renderer, theme, x, y, width, height, theme.scale(5), NeverloseUi.cardSurface(theme));
             double cy = y + height / 2;
-            renderer.line(x + theme.scale(18), cy - theme.scale(5), x + theme.scale(13), cy, text());
-            renderer.line(x + theme.scale(13), cy, x + theme.scale(18), cy + theme.scale(5), text());
-            String label = "Back to modules";
-            renderer.text(label, x + theme.scale(35), y + height / 2 - theme.textHeight() / 2,
-                mouseOver ? text() : muted(), false);
+            Color color = mouseOver ? text() : muted();
+            renderer.line(x + theme.scale(26), cy - theme.scale(5), x + theme.scale(20), cy, color);
+            renderer.line(x + theme.scale(20), cy, x + theme.scale(26), cy + theme.scale(5), color);
+            renderer.text("Back", x + theme.scale(48), cy - theme.textHeight() / 2, color, false);
         }
     }
 

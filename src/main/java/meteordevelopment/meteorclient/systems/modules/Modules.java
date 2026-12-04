@@ -532,6 +532,7 @@ public class Modules extends System<Modules> {
         add(new Marker());
         add(new Nametags());
         add(new NightMode());
+        add(new MotionBlur());
         add(new NoRender());
         add(new PopChams());
         add(new StorageESP());

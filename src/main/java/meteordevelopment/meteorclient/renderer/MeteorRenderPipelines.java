@@ -162,6 +162,44 @@ public abstract class MeteorRenderPipelines {
 
     // Post Process
 
+    public static final RenderPipeline MOTION_WORLD = motionPipeline("motion_world", false);
+    public static final RenderPipeline MOTION_TILES = motionPipeline("motion_tiles", false);
+    public static final RenderPipeline MOTION_HAND = motionPipeline("motion_hand", true);
+    public static final RenderPipeline MOTION_VELOCITY = motionPipeline("motion_velocity", false);
+    public static final RenderPipeline MOTION_ACCUMULATE = motionPipeline("motion_accumulate", false);
+    public static final RenderPipeline MOTION_COMPOSITE = add(new ExtendedRenderPipelineBuilder()
+        .withLocation(MeteorClient.identifier("pipeline/motion_composite"))
+        .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(MeteorClient.identifier("passthrough")).withFragmentShader(MeteorClient.identifier("passthrough"))
+        .withBindGroupLayout(BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER).build())
+        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA))
+        .withCull(false).build());
+
+    private static RenderPipeline motionPipeline(String shader, boolean blend) {
+        boolean velocity = shader.equals("motion_velocity");
+        var bindings = BindGroupLayout.builder()
+            .withUniform("MotionData", UniformType.UNIFORM_BUFFER)
+            .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER);
+        if (shader.equals("motion_world")) bindings.withUniform("u_Depth", UniformType.COMBINED_IMAGE_SAMPLER);
+        if (shader.equals("motion_accumulate")) bindings.withUniform("u_History", UniformType.COMBINED_IMAGE_SAMPLER);
+        if (shader.equals("motion_hand")) bindings
+            .withUniform("u_Velocity", UniformType.COMBINED_IMAGE_SAMPLER)
+            .withUniform("u_Tiles", UniformType.COMBINED_IMAGE_SAMPLER);
+        return add(new ExtendedRenderPipelineBuilder()
+            .withLocation(MeteorClient.identifier("pipeline/" + shader))
+            .withVertexBinding(0, velocity ? MeteorVertexFormats.MOTION : MeteorVertexFormats.POS2)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withVertexShader(MeteorClient.identifier(velocity ? shader : "passthrough"))
+            .withFragmentShader(MeteorClient.identifier(shader))
+            .withBindGroupLayout(bindings.build())
+            .withDepthStencilState(velocity ? DepthStencilState.DEFAULT : new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withColorTargetState(blend
+                ? new ColorTargetState(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA))
+                : ColorTargetState.DEFAULT)
+            .withCull(false).build());
+    }
+
     public static final RenderPipeline NIGHT_MODE_COPY = nightModePipeline(false);
     public static final RenderPipeline NIGHT_MODE = nightModePipeline(true);
 

@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.addons.GithubRepo;
 import meteordevelopment.meteorclient.addons.MeteorAddon;
 import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.screens.CommitsScreen;
+import meteordevelopment.meteorclient.gui.startup.StartupAnimation;
 import meteordevelopment.meteorclient.mixininterface.IComponent;
 import meteordevelopment.meteorclient.utils.network.Http;
 import meteordevelopment.meteorclient.utils.network.MeteorExecutor;
@@ -18,6 +19,7 @@ import meteordevelopment.meteorclient.utils.render.MeteorToast;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Items;
 
@@ -84,6 +86,15 @@ public class TitleScreenCredits {
     private static void add(MeteorAddon addon) {
         Credit credit = new Credit(addon);
 
+        if (addon == MeteorClient.ADDON) {
+            credit.text.withStyle(style -> style.withFont(new FontDescription.Resource(MeteorClient.identifier("google_sans_credit"))));
+            credit.text.append(Component.literal("xiaohan").withColor(StartupAnimation.WHITE));
+            credit.text.append(Component.literal("sense").withColor(StartupAnimation.GOLD));
+            credit.text.append(Component.literal(" by NoSetviolin").withColor(0xa0a6ae));
+            credits.add(credit);
+            return;
+        }
+
         credit.text.append(Component.literal(addon.name).withStyle(style -> style.withColor(addon.color.getPacked())));
         credit.text.append(Component.literal(" by ").withStyle(ChatFormatting.GRAY));
 
@@ -106,7 +117,7 @@ public class TitleScreenCredits {
             synchronized (credit.text) {
                 int x = mc.gui.screen().width - 3 - mc.font.width(credit.text);
 
-                graphics.text(mc.font, credit.text, x, y, -1);
+                graphics.text(mc.font, credit.text, x, y, -1, credit.addon != MeteorClient.ADDON);
             }
 
             y += mc.font.lineHeight + 2;

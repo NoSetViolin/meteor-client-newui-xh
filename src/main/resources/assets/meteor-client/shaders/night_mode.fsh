@@ -61,15 +61,18 @@ void main() {
         float clipZ = Detail.y > 0.5 ? depth : depth * 2.0 - 1.0;
         vec4 reconstructed = InvViewProjection * vec4(uv * 2.0 - 1.0, clipZ, 1.0);
         vec3 relative = reconstructed.xyz / max(abs(reconstructed.w), 0.000001);
-        vec3 fogColor = mix(vec3(0.105, 0.125, 0.195), vec3(0.145, 0.115, 0.205), Grading.w);
+        // White mist is composited after grading: the blue-violet hue only affects the scene.
+        vec3 fogColor = vec3(0.82, 0.84, 0.86);
 
         if (sky) {
             vec3 nightSky = mix(vec3(0.055, 0.073, 0.14), vec3(0.085, 0.06, 0.15), Grading.w);
             graded = mix(graded, nightSky, Fog.x * amount * (1.0 - 0.7 * highlight));
             graded *= 1.0 - Fog.x * amount * 0.45 * (1.0 - highlight);
             if (Fog.y > 0.0) {
-                float horizon = 1.0 - smoothstep(0.0, 0.32, abs(normalize(relative).y));
-                graded = mix(graded, fogColor, horizon * 0.55 * amount * min(Fog.y, 1.0));
+                float horizon = 1.0 - smoothstep(0.0, 0.4, abs(normalize(relative).y));
+                float horizonVeil = min(0.985, 1.0 - exp2(-3.0 * Fog.y));
+                horizonVeil = 1.0 - pow(1.0 - horizonVeil, amount);
+                graded = mix(graded, fogColor, horizon * horizonVeil);
             }
         } else if (Fog.y > 0.0) {
             float distance = length(relative);
@@ -81,7 +84,7 @@ void main() {
                     float patches = 0.8 * noise(p / 64.0) + 0.2 * noise(p / 16.0);
                     density = mix(1.0, mix(0.35, 1.75, patches), Detail.x);
                 }
-                float veil = min(0.9, 1.0 - exp2(-3.0 * ramp * ramp * Fog.y * density));
+                float veil = min(0.985, 1.0 - exp2(-3.0 * ramp * ramp * Fog.y * density));
                 // Strength controls density, but distant fog still has enough presence at the default.
                 veil = 1.0 - pow(1.0 - veil, amount);
                 graded = mix(graded, fogColor, veil);

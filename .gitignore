@@ -16,3 +16,7 @@ logs
 .idea/*
 !.idea/copyright/*
 !.idea/scopes/*
+
+# Local agent instructions and documentation
+AGENTS.md
+/docs/

@@ -35,7 +35,7 @@ public class WMeteorSection extends WSection {
     @Override
     public <T extends WWidget> Cell<T> add(T widget) {
         Cell<T> cell = super.add(widget);
-        if (isModuleDetails()) cell.padHorizontal(10).padBottom(7);
+        if (isModuleDetails()) cell.padHorizontal(12).padBottom(10);
         return cell;
     }
 
@@ -43,8 +43,7 @@ public class WMeteorSection extends WSection {
     protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
         if (!isModuleDetails()) return;
 
-        double titleSpace = theme.scale(20);
-        NeverloseUi.group(renderer, theme, x, y + titleSpace, width, Math.max(0, height - titleSpace));
+        NeverloseUi.group(renderer, theme, x, y, width, height);
     }
 
     protected class WMeteorHeader extends WHeader {
@@ -57,7 +56,7 @@ public class WMeteorSection extends WSection {
         @Override
         public void init() {
             if (isModuleDetails()) {
-                add(theme.label(title.toUpperCase(), false).color(NeverloseUi.muted(theme))).padLeft(10);
+                add(theme.label(title, false).color(NeverloseUi.muted(theme))).expandCellX().padLeft(12).padVertical(6);
                 if (headerWidget != null) add(headerWidget).right().padRight(12);
                 return;
             } else {
@@ -75,6 +74,10 @@ public class WMeteorSection extends WSection {
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+            if (isModuleDetails()) {
+                double inset = theme.scale(12);
+                renderer.quad(x + inset, y + height - 1, width - 2 * inset, 1, NeverloseUi.separator(theme));
+            }
             if (triangle != null) triangle.rotation = (1 - animProgress) * -90;
         }
 
