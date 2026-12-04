@@ -9,6 +9,8 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.renderer.GuiDebugRenderer;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
+import meteordevelopment.meteorclient.gui.renderer.UiThemeReveal;
+import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.gui.utils.Cell;
 import meteordevelopment.meteorclient.gui.widgets.WRoot;
@@ -56,6 +58,7 @@ public abstract class WidgetScreen extends Screen {
     private boolean debug;
 
     private boolean closing;
+    private final UiThemeReveal themeReveal = new UiThemeReveal();
 
     private double lastMouseX, lastMouseY;
 
@@ -97,6 +100,10 @@ public abstract class WidgetScreen extends Screen {
 
     public void invalidate() {
         root.invalidate();
+    }
+
+    public void toggleTheme(WWidget button) {
+        if (theme instanceof MeteorGuiTheme meteorTheme) themeReveal.request(meteorTheme, button);
     }
 
     @Override
@@ -309,7 +316,9 @@ public abstract class WidgetScreen extends Screen {
         RENDERER.setAlpha(1);
         RENDERER.end();
 
-        boolean tooltip = RENDERER.renderTooltip(graphics, mouseX, mouseY, delta / 20);
+        if (theme instanceof MeteorGuiTheme meteorTheme) themeReveal.render(meteorTheme, delta / 20, animProgress);
+        if (themeReveal.isActive()) RENDERER.tooltip = null;
+        boolean tooltip = !themeReveal.isActive() && RENDERER.renderTooltip(graphics, mouseX, mouseY, delta / 20);
 
         if (debug) {
             DEBUG_RENDERER.render(root);
@@ -333,6 +342,7 @@ public abstract class WidgetScreen extends Screen {
 
     @Override
     public void resize(int width, int height) {
+        themeReveal.close();
         super.resize(width, height);
         root.invalidate();
     }
@@ -346,6 +356,7 @@ public abstract class WidgetScreen extends Screen {
 
     @Override
     public void removed() {
+        themeReveal.close();
         if (!closed || lockedAllowClose) {
             closed = true;
             onClosed();

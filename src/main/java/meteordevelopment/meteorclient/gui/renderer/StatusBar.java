@@ -7,6 +7,7 @@ package meteordevelopment.meteorclient.gui.renderer;
 
 import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
+import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 import meteordevelopment.meteorclient.renderer.Fonts;
 import meteordevelopment.meteorclient.renderer.text.TextRenderer;
 import meteordevelopment.meteorclient.utils.Utils;
@@ -24,9 +25,11 @@ public final class StatusBar {
     private static final double HEIGHT = 32;
     private static final double MARGIN = 12;
     private static final Color BACKGROUND = new Color(0, 0, 0, 179);
-    private static final Color TEXT = new Color(218, 222, 231);
+    private static final Color LIGHT_BACKGROUND = new Color(246, 246, 246, 198);
     private static final Color ICON = new Color(82, 136, 222);
+    private static final Color LIGHT_ICON = new Color(36, 85, 166);
     private static final Color SHADOW = new Color(0, 0, 0, 85);
+    private static final Color LIGHT_SHADOW = new Color(0, 0, 0, 40);
     private static final GuiRenderer RENDERER = new GuiRenderer();
     private static final UiBackdrop BACKDROP = new UiBackdrop();
 
@@ -54,8 +57,11 @@ public final class StatusBar {
         int windowHeight = mc.getWindow().getHeight();
         if (windowWidth < 8 || windowHeight < 8) return;
 
+        var theme = GuiThemes.get();
+        boolean light = NeverloseUi.isLight(theme);
+        Color text = NeverloseUi.text(theme);
         double displayScale = Math.max(1, windowHeight / 1080.0);
-        double scale = displayScale * (GuiThemes.get() instanceof MeteorGuiTheme theme ? theme.uiSize.get().statusBarScale : 0.8);
+        double scale = displayScale * (theme instanceof MeteorGuiTheme meteor ? meteor.uiSize.get().statusBarScale : 0.8);
         String[] values = values();
         TextRenderer font = Fonts.statusRenderer();
         font.setAlpha(1);
@@ -83,17 +89,17 @@ public final class StatusBar {
         double height = HEIGHT * scale;
 
         BACKDROP.capture(0.70);
-        RENDERER.theme = GuiThemes.get();
+        RENDERER.theme = theme;
         RENDERER.begin(graphics, false);
         try {
-            RENDERER.roundedShadow(x, y + scale, width * scale, height, height / 2, 3 * scale, SHADOW);
+            RENDERER.roundedShadow(x, y + scale, width * scale, height, height / 2, 3 * scale, light ? LIGHT_SHADOW : SHADOW);
             RENDERER.roundedBackdrop(x, y, width * scale, height, height / 2, BACKDROP.texture(), Color.WHITE);
-            RENDERER.roundedQuad(x, y, width * scale, height, height / 2, BACKGROUND);
+            RENDERER.roundedQuad(x, y, width * scale, height, height / 2, light ? LIGHT_BACKGROUND : BACKGROUND);
             double cursor = x + 12 * scale;
-            RENDERER.quad(cursor, y + 9 * scale, 25 * scale, 14 * scale, GuiRenderer.STATUS_LOGO, Color.WHITE);
+            RENDERER.quad(cursor, y + 9 * scale, 25 * scale, 14 * scale, GuiRenderer.STATUS_LOGO, light ? text : Color.WHITE);
             cursor += 37 * scale;
             for (int i = 0; i < values.length; i++) {
-                RENDERER.quad(cursor, y + 8 * scale, 16 * scale, 16 * scale, GuiRenderer.STATUS_ICONS[i], ICON);
+                RENDERER.quad(cursor, y + 8 * scale, 16 * scale, 16 * scale, GuiRenderer.STATUS_ICONS[i], light ? LIGHT_ICON : ICON);
                 cursor += (16 + 5 + widths[i] + 12) * scale;
             }
         } finally {
@@ -105,7 +111,7 @@ public final class StatusBar {
             double cursor = x + (12 + 25 + 12 + 16 + 5) * scale;
             double textY = y + (height - font.getHeight(false)) / 2 - 0.5 * scale;
             for (int i = 0; i < values.length; i++) {
-                font.render(values[i], cursor, textY, TEXT, false);
+                font.render(values[i], cursor, textY, text, false);
                 cursor += (widths[i] + 12 + 16 + 5) * scale;
             }
         } finally {

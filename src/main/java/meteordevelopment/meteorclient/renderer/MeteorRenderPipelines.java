@@ -120,19 +120,27 @@ public abstract class MeteorRenderPipelines {
     public static final RenderPipeline UI_GLASS = uiShape("ui_glass");
     public static final RenderPipeline UI_MATERIAL = uiShape("ui_material");
     public static final RenderPipeline UI_IMAGE = uiShape("ui_image");
+    public static final RenderPipeline UI_REVEAL = uiShape("ui_reveal");
+    public static final RenderPipeline UI_RGB_BORDER = uiShape("ui_rgb_border");
 
     private static RenderPipeline uiShape(String shader) {
+        BlendFunction blending = shader.equals("ui_rgb_border")
+            ? new BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA)
+            : BlendFunction.TRANSLUCENT;
         RenderPipeline.Builder builder = new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
             .withLocation(MeteorClient.identifier("pipeline/" + shader))
             .withVertexBinding(0, MeteorVertexFormats.UI_SHAPE).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withVertexShader(MeteorClient.identifier("ui_shape"))
             .withFragmentShader(MeteorClient.identifier(shader))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withColorTargetState(new ColorTargetState(blending))
             .withCull(false);
-        if (!shader.equals("ui_shape")) {
+        if (shader.equals("ui_rgb_border")) {
+            builder.withBindGroupLayout(BindGroupLayout.builder().withUniform("BorderData", UniformType.UNIFORM_BUFFER).build());
+        } else if (!shader.equals("ui_shape")) {
             var uniforms = BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER);
             if (shader.equals("ui_image")) uniforms.withUniform("ImageData", UniformType.UNIFORM_BUFFER);
+            if (shader.equals("ui_reveal")) uniforms.withUniform("RevealData", UniformType.UNIFORM_BUFFER);
             builder.withBindGroupLayout(uniforms.build());
         }
         return add(builder.build());
@@ -153,6 +161,26 @@ public abstract class MeteorRenderPipelines {
     );
 
     // Post Process
+
+    public static final RenderPipeline NIGHT_MODE_COPY = nightModePipeline(false);
+    public static final RenderPipeline NIGHT_MODE = nightModePipeline(true);
+
+    private static RenderPipeline nightModePipeline(boolean effect) {
+        var bindings = BindGroupLayout.builder().withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER);
+        if (effect) bindings
+            .withUniform("u_Depth", UniformType.COMBINED_IMAGE_SAMPLER)
+            .withUniform("NightData", UniformType.UNIFORM_BUFFER);
+        return add(new ExtendedRenderPipelineBuilder()
+            .withLocation(MeteorClient.identifier("pipeline/" + (effect ? "night_mode" : "night_mode_copy")))
+            .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withVertexShader(MeteorClient.identifier("passthrough"))
+            .withFragmentShader(MeteorClient.identifier(effect ? "night_mode" : "passthrough"))
+            .withBindGroupLayout(bindings.build())
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+            .withColorTargetState(ColorTargetState.DEFAULT)
+            .withCull(false)
+            .build());
+    }
 
     public static final RenderPipeline POST_OUTLINE = add(new ExtendedRenderPipelineBuilder()
         .withLocation(MeteorClient.identifier("pipeline/post/outline"))
@@ -188,6 +216,21 @@ public abstract class MeteorRenderPipelines {
     );
 
     // Blur
+
+    public static final RenderPipeline UI_BLOOM = add(new ExtendedRenderPipelineBuilder()
+        .withLocation(MeteorClient.identifier("pipeline/ui_bloom"))
+        .withVertexBinding(0, MeteorVertexFormats.POS2).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+        .withVertexShader(MeteorClient.identifier("passthrough"))
+        .withFragmentShader(MeteorClient.identifier("ui_bloom"))
+        .withBindGroupLayout(BindGroupLayout.builder()
+            .withUniform("u_Texture", UniformType.COMBINED_IMAGE_SAMPLER)
+            .withUniform("u_Mask", UniformType.COMBINED_IMAGE_SAMPLER)
+            .build())
+        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+        .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ONE, BlendFactor.ONE, BlendFactor.ZERO, BlendFactor.ONE)))
+        .withCull(false)
+        .build()
+    );
 
     public static final RenderPipeline BLUR_DOWN = add(new ExtendedRenderPipelineBuilder(MESH_UNIFORMS)
         .withLocation(MeteorClient.identifier("pipeline/blur/down"))

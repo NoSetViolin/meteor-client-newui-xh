@@ -47,13 +47,19 @@ public class ToggleCommand extends Command {
                 .then(literal("on")
                     .executes(context -> {
                         Module m = ModuleArgumentType.get(context);
-                        m.enable();
+                        if (!m.isActive()) {
+                            m.enable();
+                            m.sendToggledMsg();
+                        }
                         return SINGLE_SUCCESS;
                     }))
                 .then(literal("off")
                     .executes(context -> {
                         Module m = ModuleArgumentType.get(context);
-                        m.disable();
+                        if (m.isActive()) {
+                            m.disable();
+                            m.sendToggledMsg();
+                        }
                         return SINGLE_SUCCESS;
                     })
                 )

@@ -49,7 +49,7 @@ public class WMeteorButton extends WButton implements MeteorWidget {
 
         if (isResetButton()) {
             if (mouseOver || pressed) {
-                renderer.roundedQuad(x, y, width, height, theme.scale(4), theme.backgroundColor.get(pressed, mouseOver));
+                renderBackground(renderer, this, pressed, mouseOver);
             }
 
             double size = theme.scale(14);

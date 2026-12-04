@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
 import meteordevelopment.meteorclient.gui.screens.ChestCardScreen;
 import meteordevelopment.meteorclient.gui.renderer.HotbarRenderer;
+import meteordevelopment.meteorclient.gui.renderer.ModuleToggleNotifications;
 import meteordevelopment.meteorclient.systems.hud.screens.HudEditorScreen;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.MeteorMcGuiRenderer;
@@ -72,13 +73,27 @@ public abstract class GuiRendererMixin {
             meteor$render2D(mc);
         }
 
+        if (MeteorClient.mc != null && ModuleToggleNotifications.hasPending()) {
+            Utils.unscaledProjection();
+            try {
+                if (ModuleToggleNotifications.render(new GuiGraphicsExtractor(mc, renderState,
+                    (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+                    (int) mc.mouseHandler.getScaledYPos(mc.getWindow())))) {
+                    guiRenderer.render();
+                }
+            } finally {
+                Utils.scaledProjection();
+            }
+        }
+
         guiRenderer.endFrame();
     }
 
     @Inject(method = "close", at = @At("HEAD"))
-    private void meteor$closeHotbar(CallbackInfo ci) {
+    private void meteor$closeNotifications(CallbackInfo ci) {
         if ((GuiRenderer) (Object) this instanceof MeteorMcGuiRenderer) return;
         HotbarRenderer.clear();
+        ModuleToggleNotifications.clear();
     }
 
     @Unique

@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 
 import static meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle.isModuleDetails;
+import static meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle.isModernScreen;
 
 public interface MeteorWidget extends BaseWidget {
     default MeteorGuiTheme theme() {
@@ -21,6 +22,12 @@ public interface MeteorWidget extends BaseWidget {
         MeteorGuiTheme theme = theme();
         double s = theme.scale(isModuleDetails() ? 1 : 2);
         double radius = Math.min(theme.scale(isModuleDetails() ? 4 : 7), Math.min(widget.width, widget.height) / 2);
+
+        if (isModernScreen()) {
+            NeverloseUi.glass(renderer, theme, widget.x, widget.y, widget.width, widget.height, radius,
+                new Color(backgroundColor.r, backgroundColor.g, backgroundColor.b, Math.min(backgroundColor.a, 196)), outlineColor, 1);
+            return;
+        }
 
         renderer.roundedQuad(widget.x, widget.y, widget.width, widget.height, radius, outlineColor);
         renderer.roundedQuad(widget.x + s, widget.y + s, Math.max(0, widget.width - s * 2),

@@ -15,6 +15,7 @@ import meteordevelopment.meteorclient.MixinPlugin;
 import meteordevelopment.meteorclient.events.render.Render3DEvent;
 import meteordevelopment.meteorclient.events.render.RenderAfterWorldEvent;
 import meteordevelopment.meteorclient.renderer.MeteorRenderPipelines;
+import meteordevelopment.meteorclient.renderer.NightModeRenderer;
 import meteordevelopment.meteorclient.renderer.Renderer3D;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
@@ -64,6 +65,9 @@ public abstract class GameRendererMixin {
     private Renderer3D depthRenderer;
 
     @Unique
+    private final NightModeRenderer nightModeRenderer = new NightModeRenderer();
+
+    @Unique
     private final PoseStack matrices = new PoseStack();
 
     @Shadow
@@ -88,9 +92,16 @@ public abstract class GameRendererMixin {
         return result;
     }
 
+    @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"), index = 4)
+    private boolean meteor$nightModeNeedsWorldDepth(boolean original) {
+        return original || nightModeRenderer.needsWorldDepth();
+    }
+
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V"))
     private void onRenderLevel(CallbackInfo ci, @Local(name = "projectionMatrix") Matrix4f projectionMatrix, @Local(name = "cameraState") CameraRenderState cameraState, @Local(name = "bobStack") PoseStack bobStack) {
         if (!Utils.canUpdate()) return;
+
+        nightModeRenderer.render(projectionMatrix, cameraState);
 
         Profiler.get().push(MeteorClient.MOD_ID + "_render");
 
@@ -140,6 +151,11 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void onRenderLevelTail(CallbackInfo ci) {
         MeteorClient.EVENT_BUS.post(RenderAfterWorldEvent.get());
+    }
+
+    @Inject(method = {"close", "resetData", "onResourceManagerReload"}, at = @At("HEAD"))
+    private void meteor$resetNightMode(CallbackInfo ci) {
+        nightModeRenderer.close();
     }
 
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F", ordinal = 0))

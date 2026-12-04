@@ -12,6 +12,7 @@ import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.renderer.MenuWindowPosition;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
+import meteordevelopment.meteorclient.gui.themes.meteor.widgets.pressable.WThemeModeButton;
 import meteordevelopment.meteorclient.gui.widgets.WKeybind;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
 import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
@@ -43,7 +44,6 @@ import static meteordevelopment.meteorclient.utils.Utils.getWindowWidth;
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 
 public class ModuleScreen extends WidgetScreen {
-    private static final Color ACCENT = NeverloseUi.ACCENT;
     private static final Color DARK_MICA = new Color(0, 0, 0, 255);
     private static final Color DARK_HEADER = new Color(0, 0, 0, 118);
     private static final Color DARK_TEXT = new Color(242, 244, 252);
@@ -114,7 +114,7 @@ public class ModuleScreen extends WidgetScreen {
     private Color text() { return NeverloseUi.text(theme); }
     private Color muted() { return NeverloseUi.muted(theme); }
     private Color buttonColor() { return NeverloseUi.button(theme); }
-    private Color accentSoft() { return NeverloseUi.ACCENT_SOFT; }
+    private Color accentSoft() { return NeverloseUi.activeSurface(theme); }
 
     public double materialSettingLabelWidth() {
         return 112;
@@ -124,7 +124,7 @@ public class ModuleScreen extends WidgetScreen {
         private WView view;
         private WBackButton back;
         private WIconButton favorite;
-        private WIconButton mode;
+        private WThemeModeButton mode;
         private WActiveButton active;
         private boolean twoColumns;
 
@@ -139,20 +139,12 @@ public class ModuleScreen extends WidgetScreen {
             back = add(new WBackButton()).widget();
             favorite = add(new WIconButton(() -> module.favorite ? "★" : "☆", "Toggle favorite",
                 () -> module.favorite = !module.favorite, () -> module.favorite)).widget();
-            mode = add(new WIconButton(() -> NeverloseUi.isLight(theme) ? "☀" : "☾", "Switch light and dark mode",
-                this::toggleMode, () -> false)).widget();
+            mode = add(new WThemeModeButton()).widget();
             active = add(new WActiveButton()).widget();
             view = add(theme.view()).widget();
             view.scrollOnlyWhenMouseOver = true;
             view.hasScrollBar = true;
             view.spacing = 0;
-            refreshContent();
-        }
-
-        private void toggleMode() {
-            if (!(theme instanceof MeteorGuiTheme meteorTheme)) return;
-            meteorTheme.modernLightMode.set(!meteorTheme.modernLightMode.get());
-            meteorTheme.applyModernPalette();
             refreshContent();
         }
 
@@ -212,7 +204,7 @@ public class ModuleScreen extends WidgetScreen {
             moduleTable.add(theme.label("")).minWidth(30);
             moduleTable.row();
 
-            moduleTable.add(theme.label("Chat feedback", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
+            moduleTable.add(theme.label("Toggle notifications", false)).minWidth(materialSettingLabelWidth()).centerY().padVertical(6);
             WCheckbox feedbackToggle = moduleTable.add(theme.checkbox(module.chatFeedback)).expandCellX().right().widget();
             feedbackToggle.action = () -> module.chatFeedback = feedbackToggle.checked;
             moduleTable.add(theme.label("")).minWidth(30);
@@ -319,7 +311,6 @@ public class ModuleScreen extends WidgetScreen {
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             NeverloseUi.window(renderer, theme, x, y, width, height);
-            renderer.roundedLeftQuad(x, y, theme.scale(192), height, theme.scale(NeverloseUi.WINDOW_RADIUS), NeverloseUi.sidebarColor(theme));
             renderer.quad(x + theme.scale(192), y, theme.scale(1), height, NeverloseUi.separator(theme));
             renderer.quad(x + theme.scale(216), y + theme.scale(94), width - theme.scale(240),
                 theme.scale(1), NeverloseUi.separator(theme));
@@ -387,10 +378,10 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            if (mouseOver) renderer.roundedQuad(x, y, width, height, theme.scale(5), NeverloseUi.buttonHover(theme));
+            if (mouseOver) NeverloseUi.glass(renderer, theme, x, y, width, height, theme.scale(5), NeverloseUi.cardSurface(theme));
             double cy = y + height / 2;
-            renderer.line(x + theme.scale(18), cy - theme.scale(5), x + theme.scale(13), cy, ACCENT);
-            renderer.line(x + theme.scale(13), cy, x + theme.scale(18), cy + theme.scale(5), ACCENT);
+            renderer.line(x + theme.scale(18), cy - theme.scale(5), x + theme.scale(13), cy, text());
+            renderer.line(x + theme.scale(13), cy, x + theme.scale(18), cy + theme.scale(5), text());
             String label = "Back to modules";
             renderer.text(label, x + theme.scale(35), y + height / 2 - theme.textHeight() / 2,
                 mouseOver ? text() : muted(), false);
@@ -426,7 +417,7 @@ public class ModuleScreen extends WidgetScreen {
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             renderControl(renderer, this, highlighted.get() ? accentSoft() : buttonColor());
             if (hint.contains("favorite")) NeverloseUi.icon(renderer, "Favorites", x + width / 2 - theme.scale(8),
-                y + height / 2 - theme.scale(8), theme.scale(16), highlighted.get() ? ACCENT : muted());
+                y + height / 2 - theme.scale(8), theme.scale(16), highlighted.get() ? text() : muted());
             else renderer.textScaled(NeverloseUi.isLight(theme) ? "Light" : "Dark", x + width / 2
                 - theme.textWidth(NeverloseUi.isLight(theme) ? "Light" : "Dark") * 0.75 / 2,
                 y + height / 2 - theme.textHeight() * 0.75 / 2, text(), 0.75);
@@ -442,15 +433,18 @@ public class ModuleScreen extends WidgetScreen {
 
         @Override
         protected void onPressed(int button) {
-            if (button == MOUSE_BUTTON_LEFT) module.toggle();
+            if (button == MOUSE_BUTTON_LEFT) {
+                module.toggle();
+                module.sendToggledMsg();
+            }
         }
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            renderControl(renderer, this, module.isActive() ? ACCENT : buttonColor());
+            renderControl(renderer, this, module.isActive() ? NeverloseUi.activeSurface(theme) : buttonColor());
             String label = module.isActive() ? "Enabled" : "Disabled";
             renderer.text(label, x + width / 2 - theme.textWidth(label) / 2,
-                y + height / 2 - theme.textHeight() / 2, module.isActive() ? Color.WHITE : text(), false);
+                y + height / 2 - theme.textHeight() / 2, text(), false);
         }
     }
 

@@ -237,35 +237,35 @@ public class MeteorGuiTheme extends GuiTheme {
     public void applyModernPalette() {
         boolean light = modernLightMode.get();
 
-        SettingColor modernAccent = new SettingColor(77, 125, 255);
+        SettingColor modernAccent = light ? new SettingColor(80, 80, 80) : new SettingColor(190, 190, 190);
         accentColor.set(modernAccent);
-        checkboxColor.set(new SettingColor(77, 125, 255));
-        sliderLeft.set(new SettingColor(77, 125, 255));
+        checkboxColor.set(light ? new SettingColor(80, 80, 80) : new SettingColor(190, 190, 190));
+        sliderLeft.set(light ? new SettingColor(80, 80, 80) : new SettingColor(190, 190, 190));
 
-        textColor.set(light ? new SettingColor(24, 27, 35) : new SettingColor(255, 255, 255));
-        titleTextColor.set(light ? new SettingColor(18, 21, 29) : new SettingColor(255, 255, 255));
-        textSecondaryColor.set(light ? new SettingColor(73, 79, 94) : new SettingColor(130, 133, 143));
-        placeholderColor.set(light ? new SettingColor(62, 68, 82, 170) : new SettingColor(225, 230, 240, 145));
-        separatorText.set(light ? new SettingColor(31, 35, 45) : new SettingColor(240, 243, 249));
-        separatorCenter.set(light ? new SettingColor(91, 98, 114, 110) : new SettingColor(148, 158, 181, 105));
-        separatorEdges.set(light ? new SettingColor(91, 98, 114, 28) : new SettingColor(148, 158, 181, 24));
+        textColor.set(light ? new SettingColor(24, 24, 24) : new SettingColor(255, 255, 255));
+        titleTextColor.set(light ? new SettingColor(18, 18, 18) : new SettingColor(255, 255, 255));
+        textSecondaryColor.set(light ? new SettingColor(79, 79, 79) : new SettingColor(143, 143, 143));
+        placeholderColor.set(light ? new SettingColor(68, 68, 68, 170) : new SettingColor(230, 230, 230, 145));
+        separatorText.set(light ? new SettingColor(35, 35, 35) : new SettingColor(243, 243, 243));
+        separatorCenter.set(light ? new SettingColor(98, 98, 98, 110) : new SettingColor(158, 158, 158, 105));
+        separatorEdges.set(light ? new SettingColor(98, 98, 98, 28) : new SettingColor(158, 158, 158, 24));
 
         backgroundColor.set(
-            light ? new SettingColor(247, 248, 251, 245) : new SettingColor(32, 32, 35, 255),
-            light ? new SettingColor(236, 239, 244, 255) : new SettingColor(42, 42, 46, 255),
-            light ? new SettingColor(225, 229, 236, 255) : new SettingColor(50, 50, 55, 255)
+            light ? new SettingColor(248, 248, 248, 245) : new SettingColor(32, 32, 32, 255),
+            light ? new SettingColor(239, 239, 239, 255) : new SettingColor(42, 42, 42, 255),
+            light ? new SettingColor(229, 229, 229, 255) : new SettingColor(50, 50, 50, 255)
         );
         outlineColor.set(
-            light ? new SettingColor(111, 118, 132, 48) : new SettingColor(255, 255, 255, 8),
-            light ? new SettingColor(90, 98, 114, 68) : new SettingColor(255, 255, 255, 18),
-            light ? new SettingColor(76, 84, 101, 82) : new SettingColor(255, 255, 255, 24)
+            light ? new SettingColor(118, 118, 118, 48) : new SettingColor(255, 255, 255, 8),
+            light ? new SettingColor(98, 98, 98, 68) : new SettingColor(255, 255, 255, 18),
+            light ? new SettingColor(84, 84, 84, 82) : new SettingColor(255, 255, 255, 24)
         );
         scrollbarColor.set(
-            light ? new SettingColor(159, 166, 179, 155) : new SettingColor(63, 68, 78, 180),
-            light ? new SettingColor(132, 140, 155, 190) : new SettingColor(82, 89, 101, 210),
-            light ? new SettingColor(111, 120, 137, 210) : new SettingColor(96, 104, 119, 225)
+            light ? new SettingColor(166, 166, 166, 155) : new SettingColor(68, 68, 68, 180),
+            light ? new SettingColor(140, 140, 140, 190) : new SettingColor(89, 89, 89, 210),
+            light ? new SettingColor(120, 120, 120, 210) : new SettingColor(104, 104, 104, 225)
         );
-        sliderRight.set(light ? new SettingColor(183, 189, 201) : new SettingColor(16, 16, 19));
+        sliderRight.set(light ? new SettingColor(189, 189, 189) : new SettingColor(16, 16, 16));
     }
 
     private Setting<SettingColor> color(SettingGroup group, String name, String description, SettingColor color) {
@@ -461,7 +461,7 @@ public class MeteorGuiTheme extends GuiTheme {
 
     @Override
     public TextRenderer textRenderer() {
-        return modernScreen() ? Fonts.uiRenderer() : TextRenderer.get();
+        return Fonts.uiRenderer();
     }
 
     private boolean modernScreen() {

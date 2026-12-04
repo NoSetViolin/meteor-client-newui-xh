@@ -8,6 +8,7 @@ package meteordevelopment.meteorclient.gui.themes.meteor.widgets.pressable;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorWidget;
+import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 
@@ -45,8 +46,8 @@ public class WMeteorCheckbox extends WCheckbox implements MeteorWidget {
             double knob = theme.scale(14);
             double inset = (height - knob) / 2;
             renderPill(renderer, x, y, width, height, checked ? theme.checkboxColor.get() : theme.sliderRight.get());
-            renderer.roundedQuad(x + inset + (width - knob - inset * 2) * animProgress, y + inset, knob, knob,
-                knob / 2, Color.WHITE);
+            NeverloseUi.glass(renderer, theme, x + inset + (width - knob - inset * 2) * animProgress, y + inset, knob, knob,
+                knob / 2, new Color(255, 255, 255, 230));
             return;
         }
 

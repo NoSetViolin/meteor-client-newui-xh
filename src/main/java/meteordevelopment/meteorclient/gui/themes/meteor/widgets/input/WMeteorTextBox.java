@@ -21,6 +21,7 @@ import static meteordevelopment.meteorclient.gui.themes.meteor.ModernWidgetStyle
 import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 
 public class WMeteorTextBox extends WTextBox implements MeteorWidget {
+    public boolean pill;
     private boolean cursorVisible;
     private double cursorTimer;
 
@@ -123,7 +124,7 @@ public class WMeteorTextBox extends WTextBox implements MeteorWidget {
         }
 
         if (isModernScreen()) NeverloseUi.control(renderer, theme, x, y, width, height,
-            NeverloseUi.button(theme), focused || mouseOver);
+            NeverloseUi.button(theme), focused || mouseOver, pill ? height / 2 : theme.scale(8));
         else renderBackground(renderer, this, false, false);
 
         MeteorGuiTheme theme = theme();

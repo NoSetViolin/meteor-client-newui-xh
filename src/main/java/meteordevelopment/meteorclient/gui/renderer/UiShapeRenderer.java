@@ -7,6 +7,7 @@ package meteordevelopment.meteorclient.gui.renderer;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import meteordevelopment.meteorclient.renderer.MeshBuilder;
@@ -17,7 +18,6 @@ import meteordevelopment.meteorclient.utils.render.color.Color;
 import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import org.jspecify.annotations.NonNull;
-
 import org.joml.Matrix4f;
 
 import java.nio.ByteBuffer;
@@ -28,6 +28,7 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 public final class UiShapeRenderer {
     private final MeshBuilder mesh = new MeshBuilder(MeteorRenderPipelines.UI_SHAPE);
     private static DynamicGpuDataStorage<ImageData> imageStorage;
+    private static DynamicGpuDataStorage<RevealData> revealStorage;
 
     public void begin() { mesh.begin(); }
     public void end() { mesh.end(); }
@@ -35,10 +36,28 @@ public final class UiShapeRenderer {
 
     public static void flipFrame() {
         if (imageStorage != null) imageStorage.endFrame();
+        if (revealStorage != null) revealStorage.endFrame();
     }
 
-    public void render(GpuTextureView texture, TextureRegion image) {
-        render(texture, image, false);
+    public void renderReveal(GpuTextureView texture, double centerX, double centerY, double radius) {
+        if (revealStorage == null) revealStorage = new DynamicGpuDataStorageMapped<>("Meteor - Theme Reveal UBO", 16, GpuBuffer.USAGE_UNIFORM, 4);
+        MeshRenderer.begin()
+            .attachments(mc.gameRenderer.mainRenderTarget())
+            .pipeline(MeteorRenderPipelines.UI_REVEAL)
+            .mesh(mesh)
+            .uniform("RevealData", revealStorage.writeData(new RevealData((float) centerX, (float) centerY, (float) radius)))
+            .sampler("u_Texture", texture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
+            .end();
+    }
+
+    public void renderRgbBorderEmission(GpuTextureView target, GpuBufferSlice uniform) {
+        MeshRenderer.begin()
+            .attachments(target, null)
+            .clearColor(Color.CLEAR)
+            .pipeline(MeteorRenderPipelines.UI_RGB_BORDER)
+            .mesh(mesh)
+            .uniform("BorderData", uniform)
+            .end();
     }
 
     public void render(GpuTextureView texture, TextureRegion image, boolean material) {
@@ -77,6 +96,27 @@ public final class UiShapeRenderer {
         mesh.alpha = previousAlpha;
     }
 
+    /** The opaque window covers the shadow's center, so submit only its surrounding strips. */
+    public void windowShadow(double x, double y, double width, double height, double radius, double softness, Color color) {
+        double padding = Math.ceil(softness * 3);
+        double inset = Math.min(radius, Math.min(width, height) / 2);
+        shadowStrip(x, y, width, height, radius, softness, color, -padding, -padding, width + padding, inset);
+        shadowStrip(x, y, width, height, radius, softness, color, -padding, height - inset, width + padding, height + padding);
+        shadowStrip(x, y, width, height, radius, softness, color, -padding, inset, inset, height - inset);
+        shadowStrip(x, y, width, height, radius, softness, color, width - inset, inset, width + padding, height - inset);
+    }
+
+    private void shadowStrip(double x, double y, double width, double height, double radius, double softness, Color color,
+                             double left, double top, double right, double bottom) {
+        if (right <= left || bottom <= top) return;
+        mesh.ensureQuadCapacity();
+        int a = vertex(x, y, left, top, width, height, radius, radius, radius, radius, -1, softness, color, color);
+        int b = vertex(x, y, left, bottom, width, height, radius, radius, radius, radius, -1, softness, color, color);
+        int c = vertex(x, y, right, bottom, width, height, radius, radius, radius, radius, -1, softness, color, color);
+        int d = vertex(x, y, right, top, width, height, radius, radius, radius, radius, -1, softness, color, color);
+        mesh.quad(a, b, c, d);
+    }
+
     // Radii are TL, TR, BR, BL. A negative stroke selects a soft shadow.
     public void rectangle(double x, double y, double width, double height,
                           double tl, double tr, double br, double bl, double stroke, double softness,
@@ -88,7 +128,7 @@ public final class UiShapeRenderer {
         tr = Math.max(0, Math.min(tr, max));
         br = Math.max(0, Math.min(br, max));
         bl = Math.max(0, Math.min(bl, max));
-        softness = Math.max(0.5, softness);
+        softness = Math.max(stroke < 0 ? 0.5 : 0, softness);
         double padding = stroke < 0 ? Math.ceil(softness * 3) : 1.5;
         mesh.ensureQuadCapacity();
         int a = vertex(x, y, -padding, -padding, width, height, tl, tr, br, bl, stroke, softness, top, bottom);
@@ -109,6 +149,13 @@ public final class UiShapeRenderer {
         @Override
         public void write(@NonNull ByteBuffer buffer) {
             Std140Builder.intoBuffer(buffer).putVec4(x1, y1, x2, y2);
+        }
+    }
+
+    private record RevealData(float centerX, float centerY, float radius) implements DynamicGpuDataStorage.DynamicGpuData {
+        @Override
+        public void write(@NonNull ByteBuffer buffer) {
+            Std140Builder.intoBuffer(buffer).putVec4(centerX, centerY, radius, 0);
         }
     }
 }

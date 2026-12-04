@@ -25,6 +25,8 @@ public final class ModernWidgetStyle {
     }
 
     public static void renderPill(GuiRenderer renderer, double x, double y, double width, double height, Color color) {
-        renderer.roundedQuad(x, y, width, height, height / 2, color);
+        if (isModernScreen()) NeverloseUi.glass(renderer, renderer.theme, x, y, width, height, height / 2,
+            new Color(color.r, color.g, color.b, Math.min(color.a, 220)));
+        else renderer.roundedQuad(x, y, width, height, height / 2, color);
     }
 }

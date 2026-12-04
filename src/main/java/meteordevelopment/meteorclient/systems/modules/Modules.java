@@ -524,12 +524,14 @@ public class Modules extends System<Modules> {
         add(new Fullbright());
         add(new HandView());
         add(new HoleESP());
+        add(new HUD());
         add(new ItemPhysics());
         add(new ItemHighlight());
         add(new LightOverlay());
         add(new LogoutSpots());
         add(new Marker());
         add(new Nametags());
+        add(new NightMode());
         add(new NoRender());
         add(new PopChams());
         add(new StorageESP());

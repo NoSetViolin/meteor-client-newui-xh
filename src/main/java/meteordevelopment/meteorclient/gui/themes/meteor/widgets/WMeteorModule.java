@@ -57,7 +57,10 @@ public class WMeteorModule extends WPressable implements MeteorWidget {
 
     @Override
     protected void onPressed(int button) {
-        if (button == MOUSE_BUTTON_LEFT) module.toggle();
+        if (button == MOUSE_BUTTON_LEFT) {
+            module.toggle();
+            module.sendToggledMsg();
+        }
         else if (button == MOUSE_BUTTON_RIGHT) mc.gui.setScreen(theme.moduleScreen(module));
     }
 

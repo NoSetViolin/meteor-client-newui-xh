@@ -57,7 +57,7 @@ public class GuiRenderer {
     private final Renderer2D r = new Renderer2D(false);
     private final Renderer2D rTex = new Renderer2D(true);
     private final UiShapeRenderer shapes = new UiShapeRenderer();
-    private enum Batch { Color, Line, Texture, Shape, Glass, Image, Text }
+    private enum Batch { Color, Line, Texture, Shape, Glass, Material, Image, Text }
     private Batch batch;
     private GpuTextureView batchTexture;
     private GpuSampler batchSampler;
@@ -65,7 +65,7 @@ public class GuiRenderer {
     private double alpha = 1;
     private double textSize = 1;
     private TextureRegion imageRegion;
-    private final UiBackdrop backdrop = new UiBackdrop();
+    private final UiBackdrop backdrop = new UiBackdrop(4);
 
     private final Pool<Scissor> scissorPool = new Pool<>(Scissor::new);
     private final Stack<Scissor> scissorStack = new ObjectArrayList<>();
@@ -176,11 +176,13 @@ public class GuiRenderer {
         shapes.end();
         building = false;
 
-        r.render();
+        if (batch == Batch.Color || batch == Batch.Line) r.render();
         boolean externalTexture = batch == Batch.Texture && batchTexture != null;
-        rTex.render("u_Texture", externalTexture ? batchTexture : TEXTURE.getTextureView(),
+        if (batch == Batch.Texture) rTex.render("u_Texture", externalTexture ? batchTexture : TEXTURE.getTextureView(),
             externalTexture ? batchSampler : TEXTURE.getSampler());
-        shapes.render(batch == Batch.Glass || batch == Batch.Image ? batchTexture : null, imageRegion);
+        if (batch == Batch.Shape || batch == Batch.Glass || batch == Batch.Material || batch == Batch.Image) {
+            shapes.render(batchTexture, imageRegion, batch == Batch.Material);
+        }
 
         if (!texts.isEmpty()) {
             theme.textRenderer().begin(graphics, theme.scale(theme.textScale() * textSize));
@@ -349,11 +351,35 @@ public class GuiRenderer {
         shapes.rectangle(x, y, width, height, radius, radius, radius, radius, -1, softness, color, color);
     }
 
+    public void windowShadow(double x, double y, double width, double height, double radius, double softness, Color color) {
+        selectBatch(Batch.Shape);
+        shapes.windowShadow(x, y, width, height, radius, softness, color);
+    }
+
     /** Samples a full-window backdrop through a rounded mask in one draw. */
     public void roundedBackdrop(double x, double y, double width, double height, double radius, GpuTextureView texture, Color tint) {
         if (texture == null) return;
         selectBatch(Batch.Glass, texture, null);
         shapes.rectangle(x, y, width, height, radius, radius, radius, radius, 0, 1, tint, tint);
+    }
+
+    public void glassMaterial(double x, double y, double width, double height, double radius, GpuTextureView texture,
+                              Color tint, Color border, double thickness, double opacity) {
+        if (texture == null) return;
+        selectBatch(Batch.Material, texture, null);
+        shapes.material(x, y, width, height, radius, thickness, tint, border, alpha * opacity);
+    }
+
+    public void leftGlassMaterial(double x, double y, double width, double height, double radius, GpuTextureView texture, Color tint) {
+        if (texture == null) return;
+        selectBatch(Batch.Material, texture, null);
+        shapes.material(x, y, width, height, radius, 0, 0, radius, 0, tint, Color.WHITE, alpha);
+    }
+
+    public void rightGlassMaterial(double x, double y, double width, double height, double radius, GpuTextureView texture, Color tint) {
+        if (texture == null) return;
+        selectBatch(Batch.Material, texture, null);
+        shapes.material(x, y, width, height, 0, radius, radius, 0, 0, tint, Color.WHITE, alpha);
     }
 
     public void roundedLeftBackdrop(double x, double y, double width, double height, double radius, GpuTextureView texture, Color tint) {

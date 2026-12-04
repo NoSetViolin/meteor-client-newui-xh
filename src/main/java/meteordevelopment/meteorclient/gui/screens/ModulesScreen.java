@@ -13,14 +13,12 @@ import meteordevelopment.meteorclient.gui.tabs.TabScreen;
 import meteordevelopment.meteorclient.gui.tabs.Tabs;
 import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
 import meteordevelopment.meteorclient.gui.themes.meteor.MeteorGuiTheme;
-import meteordevelopment.meteorclient.gui.themes.meteor.widgets.WMeteorView;
-import meteordevelopment.meteorclient.gui.utils.Cell;
+import meteordevelopment.meteorclient.gui.themes.meteor.widgets.input.WMeteorTextBox;
+import meteordevelopment.meteorclient.gui.themes.meteor.widgets.pressable.WThemeModeButton;
 import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
-import meteordevelopment.meteorclient.gui.widgets.containers.WView;
 import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.input.WDropdown;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WPressable;
-import meteordevelopment.meteorclient.systems.Systems;
 import meteordevelopment.meteorclient.systems.config.Config;
 import meteordevelopment.meteorclient.systems.modules.Category;
 import meteordevelopment.meteorclient.systems.modules.Module;
@@ -45,6 +43,14 @@ import static com.mojang.blaze3d.platform.InputConstants.*;
 
 /** The module browser, laid out on the original Neverlose 830 x 580 design grid. */
 public class ModulesScreen extends TabScreen {
+    private static final int MODULE_COLUMNS = 4;
+    private static final int MODULE_ROWS = 4;
+    private static final int MODULES_PER_PAGE = MODULE_COLUMNS * MODULE_ROWS;
+    private static final double MODULE_GRID_WIDTH = 590;
+    private static final double MODULE_GRID_HEIGHT = 384;
+    private static final double MODULE_CARD_HEIGHT = 60;
+    private static final double MODULE_CARD_GAP = 12;
+    private static final double MODULE_ROW_GAP = 20;
     private static String lastNavigationTitle = "Combat";
     private WNeverlosePanel panel;
 
@@ -87,21 +93,30 @@ public class ModulesScreen extends TabScreen {
         private NavigationItem selected;
         private NavigationItem selectedBeforeSearch;
         private WTextBox search;
-        private WToolbarButton save;
-        private WModeButton mode;
+        private WThemeModeButton mode;
         private WDropdown<MeteorGuiTheme.UiSize> uiSize;
-        private WView moduleView;
+        private WModuleGrid moduleGrid;
+        private int modulePage;
+        private int pageCount = 1;
+        private List<Module> visibleModules = List.of();
         private boolean searchActive;
         private double dragOffsetX, dragOffsetY;
         private boolean dragging;
 
         @Override
+        public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+            if (super.render(renderer, mouseX, mouseY, delta)) return true;
+            for (WNavigationTab tab : tabs) tab.renderLabel(renderer);
+            return false;
+        }
+
+        @Override
         public void init() {
             buildNavigation();
-            save = add(new WToolbarButton("Save", Systems::save)).widget();
             search = add(theme.textBox("", "Search modules")).widget();
+            if (search instanceof WMeteorTextBox textBox) textBox.pill = true;
             search.action = this::onSearchChanged;
-            mode = add(new WModeButton()).widget();
+            mode = add(new WThemeModeButton()).widget();
             if (theme instanceof MeteorGuiTheme meteorTheme) {
                 uiSize = add(theme.dropdown(meteorTheme.uiSize.get())).widget();
                 uiSize.tooltip = meteorTheme.uiSize.description;
@@ -113,11 +128,7 @@ public class ModulesScreen extends TabScreen {
 
             for (NavigationItem item : navigation) tabs.add(add(new WNavigationTab(item)).widget());
 
-            moduleView = add(new WModuleView()).widget();
-            moduleView.scrollOnlyWhenMouseOver = true;
-            moduleView.hasScrollBar = true;
-            moduleView.spacing = 0;
-            moduleView.maxHeight = s(420);
+            moduleGrid = add(new WModuleGrid()).widget();
             refreshModules();
             ModulesScreen.this.taskAfterRender = this::refreshModules;
         }
@@ -164,6 +175,7 @@ public class ModulesScreen extends TabScreen {
             if (selected == item) return;
             selected = item;
             lastNavigationTitle = item.title;
+            modulePage = 0;
             refreshModules();
         }
 
@@ -179,6 +191,7 @@ public class ModulesScreen extends TabScreen {
                 if (selectedBeforeSearch != null) selected = selectedBeforeSearch;
                 selectedBeforeSearch = null;
             }
+            modulePage = 0;
             refreshModules();
         }
 
@@ -200,10 +213,24 @@ public class ModulesScreen extends TabScreen {
         }
 
         private void refreshModules() {
-            if (moduleView == null) return;
-            moduleView.clear();
-            moduleView.add(new WGroupGrid(filteredModules())).expandX();
+            if (moduleGrid == null) return;
+            List<Module> modules = filteredModules();
+            visibleModules = modules;
+            pageCount = Math.max(1, (modules.size() + MODULES_PER_PAGE - 1) / MODULES_PER_PAGE);
+            modulePage = Math.clamp(modulePage, 0, pageCount - 1);
+            moduleGrid.clear();
+            int start = modulePage * MODULES_PER_PAGE;
+            for (int i = start; i < Math.min(start + MODULES_PER_PAGE, modules.size()); i++) {
+                moduleGrid.add(new WModuleCard(modules.get(i)));
+            }
             invalidate();
+        }
+
+        private void changePage(int direction) {
+            int next = Math.clamp(modulePage + direction, 0, pageCount - 1);
+            if (next == modulePage) return;
+            modulePage = next;
+            refreshModules();
         }
 
         private void focusSearch() {
@@ -217,7 +244,6 @@ public class ModulesScreen extends TabScreen {
 
         @Override
         public void calculateSize() {
-            if (moduleView != null) moduleView.maxHeight = s(420);
             if (uiSize != null && theme instanceof MeteorGuiTheme meteorTheme) uiSize.set(meteorTheme.uiSize.get());
             super.calculateSize();
         }
@@ -234,17 +260,13 @@ public class ModulesScreen extends TabScreen {
             x = position.x();
             y = position.y();
 
-            save.x = x + s(656);
-            save.y = y + s(29);
-            save.width = s(72);
-            save.height = s(34);
             search.x = x + s(434);
             search.y = y + s(29);
-            search.width = s(208);
+            search.width = s(322);
             search.height = s(34);
-            mode.x = x + s(740);
+            mode.x = x + s(772);
             mode.y = y + s(29);
-            mode.width = s(66);
+            mode.width = s(34);
             mode.height = s(34);
             if (uiSize != null) {
                 uiSize.x = x + s(490);
@@ -265,16 +287,14 @@ public class ModulesScreen extends TabScreen {
                 tabY += s(42);
             }
 
-            moduleView.x = x + s(216);
-            moduleView.y = y + s(112);
-            moduleView.width = s(594);
-            moduleView.maxHeight = s(420);
+            moduleGrid.x = x + s(216);
+            moduleGrid.y = y + s(112);
+            moduleGrid.width = s(MODULE_GRID_WIDTH);
         }
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
             NeverloseUi.window(renderer, theme, x, y, width, height);
-            renderer.roundedLeftQuad(x, y, s(192), height, s(NeverloseUi.WINDOW_RADIUS), NeverloseUi.sidebarColor(theme));
             renderer.quad(x + s(192), y, s(1), height, NeverloseUi.separator(theme));
             renderer.quad(x + s(216), y + s(94), width - s(240), s(1), NeverloseUi.separator(theme));
             renderer.quad(x + s(20), y + s(518), s(152), s(1), NeverloseUi.separator(theme));
@@ -286,9 +306,12 @@ public class ModulesScreen extends TabScreen {
             NeverloseUi.profile(renderer, theme, x, y, "Local profile");
 
             renderer.textScaled(NeverloseUi.fit(theme, selected.title, s(206), 1.5), x + s(216), y + s(24), NeverloseUi.text(theme), 1.5);
-            List<Module> visible = filteredModules();
-            long active = visible.stream().filter(Module::isActive).count();
-            renderer.textScaled(visible.size() + " modules  /  " + active + " enabled", x + s(216), y + s(58), NeverloseUi.muted(theme), 0.78);
+            int active = 0;
+            for (Module module : visibleModules) if (module.isActive()) active++;
+            renderer.textScaled(visibleModules.size() + " modules  /  " + active + " enabled", x + s(216), y + s(58), NeverloseUi.muted(theme), 0.78);
+            String pageLabel = (pageCount > 1 ? "Scroll to change page   " : "") + (modulePage + 1) + " / " + pageCount;
+            renderer.textScaled(pageLabel, x + s(511) - theme.textWidth(pageLabel) * 0.78 / 2,
+                y + s(519) - theme.textHeight() * 0.78 / 2, NeverloseUi.muted(theme), 0.78);
             renderer.textScaled("Left click to toggle", x + s(216), y + s(550), NeverloseUi.muted(theme), 0.72);
             if (uiSize != null) renderer.textScaled("UI 大小", x + s(428), y + s(548), NeverloseUi.muted(theme), 0.78);
             String hint = "Right click to configure";
@@ -325,37 +348,6 @@ public class ModulesScreen extends TabScreen {
             MenuWindowPosition.moved(x, y);
         }
 
-        private final class WToolbarButton extends WPressable {
-            private final String label;
-            private final Runnable action;
-
-            private WToolbarButton(String label, Runnable action) {
-                this.label = label;
-                this.action = action;
-            }
-
-            @Override
-            protected void onCalculateSize() {
-                width = s(100);
-                height = s(30);
-            }
-
-            @Override
-            protected void onPressed(int button) {
-                if (button == MOUSE_BUTTON_LEFT) action.run();
-            }
-
-            @Override
-            protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-                Color fill = pressed ? NeverloseUi.buttonActive(theme)
-                    : mouseOver ? NeverloseUi.buttonHover(theme) : NeverloseUi.button(theme);
-                NeverloseUi.control(renderer, theme, x, y, width, height, fill, mouseOver);
-                renderer.text(label, x + width / 2 - theme.textWidth(label) / 2,
-                    y + height / 2 - theme.textHeight() / 2,
-                    mouseOver ? NeverloseUi.text(theme) : NeverloseUi.muted(theme), false);
-            }
-        }
-
         private final class WNavigationTab extends WPressable {
             private final NavigationItem item;
             private double selection;
@@ -383,152 +375,111 @@ public class ModulesScreen extends TabScreen {
                 selection = NeverloseUi.animate(theme, selection, active ? 1 : 0, delta);
                 hover = NeverloseUi.animate(theme, hover, mouseOver ? 1 : 0, delta);
                 if (selection > 0 || hover > 0) {
-                    Color selectedFill = NeverloseUi.isLight(theme) ? new Color(210, 210, 214) : new Color(63, 63, 67);
+                    Color selectedFill = NeverloseUi.activeSurface(theme);
                     Color fill = NeverloseUi.mix(NeverloseUi.buttonHover(theme), selectedFill, selection);
-                    fill.a = (int) (255 * Math.max(selection, hover));
-                    renderer.roundedQuad(x, y, width, height, s(8), fill);
+                    fill.a = 196;
+                    NeverloseUi.glass(renderer, theme, x, y, width, height, s(8), fill, Math.max(selection, hover));
                 }
                 NeverloseUi.icon(renderer, item.title, x + s(12), y + height / 2 - s(8), s(16),
-                    NeverloseUi.mix(NeverloseUi.muted(theme), NeverloseUi.ACCENT, selection));
+                    NeverloseUi.mix(NeverloseUi.muted(theme), NeverloseUi.text(theme), selection));
+            }
+
+            private void renderLabel(GuiRenderer renderer) {
                 renderer.text(item.title, x + s(38), y + height / 2 - theme.textHeight() / 2,
                     NeverloseUi.mix(NeverloseUi.muted(theme), NeverloseUi.text(theme), selection), false);
             }
         }
 
-        private final class WModeButton extends WPressable {
-            @Override
-            protected void onCalculateSize() {
-                width = s(80);
-                height = s(30);
-                tooltip = "Switch light and dark mode";
-            }
-
-            @Override
-            protected void onPressed(int button) {
-                if (button != MOUSE_BUTTON_LEFT || !(theme instanceof MeteorGuiTheme meteorTheme)) return;
-                meteorTheme.modernLightMode.set(!meteorTheme.modernLightMode.get());
-                meteorTheme.applyModernPalette();
-                invalidate();
-            }
-
-            @Override
-            protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-                Color fill = pressed ? NeverloseUi.buttonActive(theme)
-                    : mouseOver ? NeverloseUi.buttonHover(theme) : NeverloseUi.button(theme);
-                NeverloseUi.control(renderer, theme, x, y, width, height, fill, mouseOver);
-                String label = NeverloseUi.isLight(theme) ? "Light" : "Dark";
-                renderer.text(label, x + width / 2 - theme.textWidth(label) / 2,
-                    y + height / 2 - theme.textHeight() / 2, NeverloseUi.text(theme), false);
-            }
-        }
-
-        private final class WGroupGrid extends WContainer {
-            private final List<Module> modules;
-            private WModuleGroup left, right;
-
-            private WGroupGrid(List<Module> modules) {
-                this.modules = modules;
-            }
-
-            @Override
-            public void init() {
-                int split = (modules.size() + 1) / 2;
-                left = add(new WModuleGroup("MODULES", new ArrayList<>(modules.subList(0, split)))).widget();
-                right = add(new WModuleGroup("MORE MODULES", new ArrayList<>(modules.subList(split, modules.size())))).widget();
-            }
-
-            @Override
-            protected void onCalculateSize() {
-                width = s(582);
-                height = Math.max(left.height, right.height);
-            }
-
-            @Override
-            protected void onCalculateWidgetPositions() {
-                left.x = x;
-                left.y = y;
-                left.width = s(282);
-                right.x = x + s(300);
-                right.y = y;
-                right.width = s(282);
-            }
-        }
-
-        private final class WModuleView extends WMeteorView {
+        private final class WModuleGrid extends WContainer {
             @Override
             public boolean render(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-                boolean result = super.render(renderer, mouseX, mouseY, delta);
-                if (canScroll) {
-                    Color base = NeverloseUi.windowColor(theme);
-                    Color clear = new Color(base.r, base.g, base.b, 0);
-                    Color opaque = new Color(base.r, base.g, base.b, 255);
-                    renderer.roundedGradient(x, y + height - s(24), width - s(8), s(24), 0, clear, opaque);
-                    if (handleY() > y + s(1)) renderer.roundedGradient(x, y, width - s(8), s(16), 0, opaque, clear);
-                }
-                return result;
-            }
-        }
-
-        private final class WModuleGroup extends WContainer {
-            private final String title;
-            private final List<Module> modules;
-
-            private WModuleGroup(String title, List<Module> modules) {
-                this.title = title;
-                this.modules = modules;
-            }
-
-            @Override
-            public void init() {
-                for (Module module : modules) add(new WModuleRow(module));
+                if (super.render(renderer, mouseX, mouseY, delta)) return true;
+                // Cards never overlap: batch all glass surfaces, then all labels.
+                for (var cell : cells) ((WModuleCard) cell.widget()).renderTitle(renderer);
+                return false;
             }
 
             @Override
             protected void onCalculateSize() {
-                width = s(282);
-                height = s(Math.max(110, 48 + modules.size() * 52));
+                width = s(MODULE_GRID_WIDTH);
+                height = s(MODULE_GRID_HEIGHT);
             }
 
             @Override
             protected void onCalculateWidgetPositions() {
-                double rowY = y + s(38);
-                for (Cell<?> cell : cells) {
-                    cell.widget().x = x + s(16);
-                    cell.widget().y = rowY;
-                    cell.widget().width = width - s(32);
-                    cell.widget().height = s(52);
-                    rowY += s(52);
+                double cardWidth = (width - s((MODULE_COLUMNS - 1) * MODULE_CARD_GAP)) / MODULE_COLUMNS;
+                double cardsHeight = s(MODULE_ROWS * MODULE_CARD_HEIGHT + (MODULE_ROWS - 1) * MODULE_ROW_GAP);
+                double cardsY = y + (height - cardsHeight) / 2;
+                for (int i = 0; i < cells.size(); i++) {
+                    var card = cells.get(i).widget();
+                    card.x = x + (i % MODULE_COLUMNS) * (cardWidth + s(MODULE_CARD_GAP));
+                    card.y = cardsY + (i / MODULE_COLUMNS) * s(MODULE_CARD_HEIGHT + MODULE_ROW_GAP);
+                    card.width = cardWidth;
+                    card.height = s(MODULE_CARD_HEIGHT);
                 }
             }
 
             @Override
+            public boolean onMouseScrolled(double amount) {
+                if (!mouseOver || amount == 0) return false;
+                changePage(amount < 0 ? 1 : -1);
+                return true;
+            }
+
+            @Override
             protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-                NeverloseUi.group(renderer, theme, x, y, width, height);
-                renderer.textScaled(title, x + s(16), y + s(15), NeverloseUi.muted(theme), 0.7);
-                if (modules.isEmpty()) renderer.textScaled("No modules found", x + s(16), y + s(54), NeverloseUi.muted(theme), 0.85);
+                if (!cells.isEmpty()) return;
+                String message = "No modules found";
+                renderer.textScaled(message, x + width / 2 - theme.textWidth(message) * 0.85 / 2,
+                    y + height / 2 - theme.textHeight() * 0.85 / 2, NeverloseUi.muted(theme), 0.85);
             }
         }
 
-        private final class WModuleRow extends WPressable {
+        private final class WModuleCard extends WPressable {
             private final Module module;
             private double anim;
             private double hover;
+            private double press;
+            private int pressedButton = -1;
+            private double titleWidth = -1, titleScale, firstWidth, secondWidth, titleHeight, lineHeight;
+            private String firstLine, secondLine;
 
-            private WModuleRow(Module module) {
+            private WModuleCard(Module module) {
                 this.module = module;
-                tooltip = module.description;
                 anim = module.isActive() ? 1 : 0;
             }
 
             @Override
             protected void onCalculateSize() {
-                width = s(266);
-                height = s(31);
+                width = s((MODULE_GRID_WIDTH - (MODULE_COLUMNS - 1) * MODULE_CARD_GAP) / MODULE_COLUMNS);
+                height = s(MODULE_CARD_HEIGHT);
+                titleWidth = -1;
+            }
+
+            @Override
+            public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
+                if (!isOver(click.x(), click.y())
+                    || (click.button() != MOUSE_BUTTON_LEFT && click.button() != MOUSE_BUTTON_RIGHT)) return false;
+                pressedButton = click.button();
+                pressed = true;
+                return true;
+            }
+
+            @Override
+            public boolean onMouseReleased(MouseButtonEvent click) {
+                if (!pressed || click.button() != pressedButton) return false;
+                pressed = false;
+                pressedButton = -1;
+                if (isOver(click.x(), click.y())) onPressed(click.button());
+                return true;
             }
 
             @Override
             protected void onPressed(int button) {
-                if (button == MOUSE_BUTTON_LEFT) module.toggle();
+                if (button == MOUSE_BUTTON_LEFT) {
+                    module.toggle();
+                    module.sendToggledMsg();
+                }
                 else if (button == MOUSE_BUTTON_RIGHT) mc.gui.setScreen(theme.moduleScreen(module));
             }
 
@@ -536,28 +487,58 @@ public class ModulesScreen extends TabScreen {
             protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
                 anim = NeverloseUi.animate(theme, anim, module.isActive() ? 1 : 0, delta);
                 hover = NeverloseUi.animate(theme, hover, mouseOver ? 1 : 0, delta);
-                if (hover > 0) {
-                    Color fill = NeverloseUi.buttonHover(theme);
-                    renderer.roundedQuad(x - s(8), y + s(2), width + s(16), height - s(4), s(7),
-                        new Color(fill.r, fill.g, fill.b, (int) (fill.a * hover)));
-                }
-                renderer.text(NeverloseUi.fit(theme, module.title, width - s(46), 1), x, y + s(9), NeverloseUi.text(theme), false);
-                renderer.textScaled(NeverloseUi.fit(theme, module.description, width - s(46), 0.75),
-                    x, y + s(30), NeverloseUi.muted(theme), 0.75);
+                press = NeverloseUi.animate(theme, press, pressed && mouseOver ? 1 : 0, delta);
 
-                double switchWidth = s(30), switchHeight = s(17);
-                double switchX = x + width - switchWidth;
-                double switchY = y + height / 2 - switchHeight / 2;
-                if (NeverloseUi.effects(theme) && anim > 0) renderer.roundedShadow(
-                    switchX, switchY, switchWidth, switchHeight, switchHeight / 2, s(3),
-                    new Color(NeverloseUi.ACCENT.r, NeverloseUi.ACCENT.g, NeverloseUi.ACCENT.b, (int) (36 * anim)));
-                renderer.roundedQuad(switchX, switchY, switchWidth, switchHeight, switchHeight / 2,
-                    NeverloseUi.frameActive(theme));
-                renderer.roundedQuad(switchX, switchY, switchWidth, switchHeight, switchHeight / 2,
-                    new Color(NeverloseUi.ACCENT.r, NeverloseUi.ACCENT.g, NeverloseUi.ACCENT.b, (int) (255 * anim)));
-                renderer.roundedQuad(switchX + s(1) + s(13) * anim, switchY + s(1.5), s(14), s(14), s(7),
-                    NeverloseUi.isLight(theme) ? Color.WHITE
-                        : module.isActive() ? NeverloseUi.text(theme) : NeverloseUi.muted(theme));
+                // Fill and outline share the window's radius and the card's exact hit bounds.
+                double radius = s(NeverloseUi.WINDOW_RADIUS);
+                Color fill = NeverloseUi.mix(NeverloseUi.cardSurface(theme), NeverloseUi.activeSurface(theme), anim);
+                fill = NeverloseUi.mix(fill, NeverloseUi.activeSurface(theme), hover * 0.16 + press * 0.12);
+                Color border = NeverloseUi.mix(NeverloseUi.border(theme), NeverloseUi.borderHover(theme), hover);
+                Color activeBorder = NeverloseUi.isLight(theme) ? new Color(0, 0, 0, 70) : new Color(255, 255, 255, 74);
+                border = NeverloseUi.mix(border, activeBorder, anim);
+                NeverloseUi.glass(renderer, theme, x, y, width, height, radius, fill, border, 1);
+            }
+
+            private void renderTitle(GuiRenderer renderer) {
+                if (titleWidth != width || titleScale != s(1)) updateTitle();
+                double textY = y + (height - titleHeight - (secondLine == null ? 0 : lineHeight)) / 2;
+                Color color = NeverloseUi.text(theme);
+                renderer.textScaled(firstLine, x + (width - firstWidth) / 2, textY, color, 0.95);
+                if (secondLine != null) renderer.textScaled(secondLine, x + (width - secondWidth) / 2,
+                    textY + lineHeight, color, 0.95);
+            }
+
+            private void updateTitle() {
+                titleWidth = width;
+                titleScale = s(1);
+                tooltip = null;
+                String text = module.title;
+                double maxWidth = width - s(28);
+                double scale = 0.95;
+                titleHeight = theme.textHeight() * scale;
+                lineHeight = s(19);
+                firstLine = text;
+                secondLine = null;
+                firstWidth = theme.textWidth(text) * scale;
+                if (firstWidth <= maxWidth) return;
+                int end = text.length();
+                while (end > 0 && theme.textWidth(text.substring(0, end)) * scale > maxWidth) {
+                    end = text.offsetByCodePoints(end, -1);
+                }
+                if (end == 0) {
+                    firstLine = "";
+                    firstWidth = 0;
+                    tooltip = text;
+                    return;
+                }
+                int space = text.lastIndexOf(' ', end);
+                if (space > 0) end = space;
+                firstLine = text.substring(0, end).stripTrailing();
+                String remaining = text.substring(end).stripLeading();
+                secondLine = NeverloseUi.fit(theme, remaining, maxWidth, scale);
+                if (!secondLine.equals(remaining)) tooltip = module.title;
+                firstWidth = theme.textWidth(firstLine) * scale;
+                secondWidth = theme.textWidth(secondLine) * scale;
             }
         }
     }

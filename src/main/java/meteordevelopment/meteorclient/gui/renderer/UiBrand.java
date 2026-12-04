@@ -17,17 +17,17 @@ public final class UiBrand {
 
     public static void render(GuiRenderer renderer, GuiTheme theme, double x, double y) {
         var bold = Fonts.uiBoldRenderer();
-        var regular = Fonts.uiRenderer();
         renderer.roundedImage(x + theme.scale(20), y + theme.scale(25), theme.scale(30), theme.scale(30),
             theme.scale(7), GuiRenderer.BRAND_LOGO, Color.WHITE);
 
-        double size = 18 / (bold.getHeight(false) * theme.textScale());
+        double size = 22 / (bold.getHeight(false) * theme.textScale());
+        double subtitleSize = 9 / (bold.getHeight(false) * theme.textScale());
         double labelX = x + theme.scale(60);
         double top = y + theme.scale(25.5);
         renderer.brandText("XiaohSense", bold, labelX, top, NeverloseUi.text(theme), size, 0.9);
         if (bold.fontFace.info.type() != FontInfo.Type.Bold) {
             renderer.brandText("XiaohSense", bold, labelX + theme.scale(0.5), top, NeverloseUi.text(theme), size, 0.9);
         }
-        renderer.brandText("KENNYZ.CN", regular, labelX, top + theme.scale(20), NeverloseUi.muted(theme), size * 0.5, 1);
+        renderer.brandText("KENNYZ.CN", bold, labelX, top + theme.scale(24), NeverloseUi.muted(theme), subtitleSize, 1);
     }
 }
