@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "ttf", "file": "meteor-client:google_sans_bold.ttf", "size": 10, "oversample": 4, "shift": [0, 0]},
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}

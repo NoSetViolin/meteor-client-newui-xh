@@ -18,6 +18,8 @@ import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 import org.jspecify.annotations.NonNull;
 
+import org.joml.Matrix4f;
+
 import java.nio.ByteBuffer;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
@@ -36,7 +38,12 @@ public final class UiShapeRenderer {
     }
 
     public void render(GpuTextureView texture, TextureRegion image) {
+        render(texture, image, false);
+    }
+
+    public void render(GpuTextureView texture, TextureRegion image, boolean material) {
         var pipeline = image != null ? MeteorRenderPipelines.UI_IMAGE
+            : material ? MeteorRenderPipelines.UI_MATERIAL
             : texture == null ? MeteorRenderPipelines.UI_SHAPE : MeteorRenderPipelines.UI_GLASS;
         var renderer = MeshRenderer.begin()
             .attachments(mc.gameRenderer.mainRenderTarget())
@@ -48,6 +55,26 @@ public final class UiShapeRenderer {
             renderer.uniform("ImageData", imageStorage.writeData(new ImageData((float) image.x1, (float) image.y1, (float) image.x2, (float) image.y2)));
         }
         renderer.end();
+    }
+
+    void renderProjectedMaterial(GpuTextureView backdrop, Matrix4f transform) {
+        MeshRenderer.begin().attachments(mc.gameRenderer.mainRenderTarget())
+            .pipeline(MeteorRenderPipelines.UI_MATERIAL).mesh(mesh, transform)
+            .sampler("u_Texture", backdrop, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
+            .end();
+    }
+
+    public void material(double x, double y, double width, double height, double radius, double stroke,
+                         Color tint, Color border, double opacity) {
+        material(x, y, width, height, radius, radius, radius, radius, stroke, tint, border, opacity);
+    }
+
+    public void material(double x, double y, double width, double height,
+                         double tl, double tr, double br, double bl, double stroke, Color tint, Color border, double opacity) {
+        double previousAlpha = mesh.alpha;
+        mesh.alpha = 1;
+        rectangle(x, y, width, height, tl, tr, br, bl, stroke, opacity, tint, border);
+        mesh.alpha = previousAlpha;
     }
 
     // Radii are TL, TR, BR, BL. A negative stroke selects a soft shadow.

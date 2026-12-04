@@ -20,9 +20,11 @@ layout(location = 2) flat out vec4 v_Radii;
 layout(location = 3) flat out vec2 v_Parameters;
 layout(location = 4) flat out vec4 v_Top;
 layout(location = 5) flat out vec4 v_Bottom;
+layout(location = 6) noperspective out vec2 v_ScreenUV;
 
 void main() {
     gl_Position = u_Proj * u_ModelView * vec4(Position, 0.0, 1.0);
+    v_ScreenUV = gl_Position.xy / gl_Position.w * 0.5 + 0.5;
     v_Local = Local;
     v_Size = Size;
     v_Radii = Radii;

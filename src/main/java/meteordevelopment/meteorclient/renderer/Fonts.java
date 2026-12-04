@@ -8,6 +8,7 @@ package meteordevelopment.meteorclient.renderer;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.meteor.CustomFontChangedEvent;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
+import meteordevelopment.meteorclient.renderer.text.BuiltinFontFace;
 import meteordevelopment.meteorclient.renderer.text.CustomTextRenderer;
 import meteordevelopment.meteorclient.renderer.text.FontFace;
 import meteordevelopment.meteorclient.renderer.text.FontFamily;
@@ -24,7 +25,7 @@ import java.util.List;
 import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 public class Fonts {
-    public static final String[] BUILTIN_FONTS = {"JetBrains Mono", "Comfortaa", "Tw Cen MT", "Pixelation"};
+    public static final String[] BUILTIN_FONTS = {"JetBrains Mono", "Comfortaa", "Tw Cen MT", "Pixelation", "Google Sans Bold"};
     private static final String[] CJK_FALLBACK_FAMILIES = {
         "SimHei", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC",
         "PingFang SC", "Hiragino Sans GB", "Malgun Gothic"
@@ -35,19 +36,25 @@ public class Fonts {
 
     public static final List<FontFamily> FONT_FAMILIES = new ArrayList<>();
     public static CustomTextRenderer RENDERER;
-    private static CustomTextRenderer uiRenderer;
     private static CustomTextRenderer uiBoldRenderer;
     private static CustomTextRenderer statusRenderer;
 
     /** A separate proportional face for menus; does not overwrite HUD font preferences. */
     public static CustomTextRenderer uiRenderer() {
-        if (uiRenderer != null) return uiRenderer;
-        uiRenderer = createUiRenderer(FontInfo.Type.Regular);
-        return uiRenderer;
+        return uiBoldRenderer();
     }
 
     public static CustomTextRenderer uiBoldRenderer() {
-        if (uiBoldRenderer == null) uiBoldRenderer = createUiRenderer(FontInfo.Type.Bold);
+        if (uiBoldRenderer == null) {
+            try {
+                FontFace face = new BuiltinFontFace(new FontInfo("Google Sans", FontInfo.Type.Bold), "Google Sans Bold");
+                uiBoldRenderer = new CustomTextRenderer(face, findCjkFallback(FontInfo.Type.Bold));
+                MeteorClient.LOG.info("Menu font: Google Sans (Bold), bundled");
+            } catch (Exception e) {
+                MeteorClient.LOG.error("Failed to load bundled Google Sans Bold", e);
+                uiBoldRenderer = createUiRenderer(FontInfo.Type.Bold);
+            }
+        }
         return uiBoldRenderer;
     }
 
@@ -80,10 +87,6 @@ public class Fonts {
 
     @PreInit
     public static void refresh() {
-        if (uiRenderer != null) {
-            if (uiRenderer != RENDERER) uiRenderer.destroy();
-            uiRenderer = null;
-        }
         if (uiBoldRenderer != null && uiBoldRenderer != RENDERER) uiBoldRenderer.destroy();
         if (statusRenderer != null && statusRenderer != RENDERER) statusRenderer.destroy();
         uiBoldRenderer = null;
@@ -146,14 +149,18 @@ public class Fonts {
     }
 
     private static FontFace findCjkFallback() {
+        return findCjkFallback(FontInfo.Type.Regular);
+    }
+
+    private static FontFace findCjkFallback(FontInfo.Type type) {
         for (String familyName : CJK_FALLBACK_FAMILIES) {
             FontFamily family = getFamily(familyName);
             if (family == null) continue;
 
-            FontFace regular = family.get(FontInfo.Type.Regular);
-            if (regular != null) return regular;
+            FontFace face = family.get(type);
+            if (face != null) return face;
         }
 
-        return null;
+        return type == FontInfo.Type.Regular ? null : findCjkFallback(FontInfo.Type.Regular);
     }
 }

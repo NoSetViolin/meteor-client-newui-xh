@@ -585,6 +585,7 @@ public class Modules extends System<Modules> {
         add(new DiscordPresence());
         add(new InventoryTweaks());
         add(new MessageAura());
+        add(new NewerGui());
         add(new Notebot());
         add(new Notifier());
         add(new PacketCanceller());

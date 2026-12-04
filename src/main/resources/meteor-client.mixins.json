@@ -102,6 +102,7 @@
     "FishingHookMixin",
     "FluidRendererMixin",
     "FogRendererMixin",
+    "FontAccessor",
     "FontMixin",
     "FoodDataMixin",
     "FriendlyByteBufMixin",

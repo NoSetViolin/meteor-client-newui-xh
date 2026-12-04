@@ -118,6 +118,7 @@ public abstract class MeteorRenderPipelines {
 
     public static final RenderPipeline UI_SHAPE = uiShape("ui_shape");
     public static final RenderPipeline UI_GLASS = uiShape("ui_glass");
+    public static final RenderPipeline UI_MATERIAL = uiShape("ui_material");
     public static final RenderPipeline UI_IMAGE = uiShape("ui_image");
 
     private static RenderPipeline uiShape(String shader) {

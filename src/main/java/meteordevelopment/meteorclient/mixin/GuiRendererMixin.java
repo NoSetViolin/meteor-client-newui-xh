@@ -9,6 +9,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.events.render.Render2DEvent;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
+import meteordevelopment.meteorclient.gui.screens.ChestCardScreen;
+import meteordevelopment.meteorclient.gui.renderer.HotbarRenderer;
 import meteordevelopment.meteorclient.systems.hud.screens.HudEditorScreen;
 import meteordevelopment.meteorclient.utils.Utils;
 import meteordevelopment.meteorclient.utils.render.MeteorMcGuiRenderer;
@@ -53,6 +55,8 @@ public abstract class GuiRendererMixin {
         if ((GuiRenderer) (Object) this instanceof MeteorMcGuiRenderer) return;
         var mc = Minecraft.getInstance();
 
+        var backdrop = HotbarRenderer.renderQueued(mc.gui.screen() instanceof ChestCardScreen);
+        if (mc.gui.screen() instanceof ChestCardScreen card) card.renderMaterial(backdrop);
         if (mc.gui.screen() == null || mc.gui.screen() instanceof WidgetScreen) return;
         meteor$render2D(mc);
     }
@@ -69,6 +73,12 @@ public abstract class GuiRendererMixin {
         }
 
         guiRenderer.endFrame();
+    }
+
+    @Inject(method = "close", at = @At("HEAD"))
+    private void meteor$closeHotbar(CallbackInfo ci) {
+        if ((GuiRenderer) (Object) this instanceof MeteorMcGuiRenderer) return;
+        HotbarRenderer.clear();
     }
 
     @Unique

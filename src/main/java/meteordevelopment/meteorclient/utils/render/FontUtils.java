@@ -187,7 +187,8 @@ public final class FontUtils {
     }
 
     public static @Nullable InputStream builtinFontStream(String name) {
-        return FontUtils.class.getResourceAsStream("/assets/" + MeteorClient.MOD_ID + "/fonts/" + name + ".ttf");
+        String path = name.equals("Google Sans Bold") ? "font/google_sans_bold.ttf" : "fonts/" + name + ".ttf";
+        return FontUtils.class.getResourceAsStream("/assets/" + MeteorClient.MOD_ID + "/" + path);
     }
 
 }

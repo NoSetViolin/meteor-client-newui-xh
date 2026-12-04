@@ -24,20 +24,36 @@ import static meteordevelopment.meteorclient.MeteorClient.mc;
 
 /** Independent backdrop chain shared by the menu and status-bar renderers. */
 final class UiBackdrop implements AutoCloseable {
-    private final GpuTextureView[] buffers = new GpuTextureView[4];
+    // Both paths reach eighth resolution; only the final reconstruction size differs.
+    private final GpuTextureView[] buffers;
+    private final int downsample;
     private FixedUniformStorage<BlurData> uniforms;
     private GpuBufferSlice[] slices;
     private double previousStrength = Double.NaN;
     private boolean ready;
+
+    UiBackdrop() {
+        this(2);
+    }
+
+    UiBackdrop(int downsample) {
+        if (downsample != 2 && downsample != 4) throw new IllegalArgumentException("Backdrop downsample must be 2 or 4");
+        this.downsample = downsample;
+        buffers = new GpuTextureView[downsample == 4 ? 2 : 3];
+    }
 
     GpuTextureView texture() {
         return ready ? buffers[0] : null;
     }
 
     void capture(double strength) {
+        capture(mc.gameRenderer.mainRenderTarget().getColorTextureView(), strength);
+    }
+
+    void capture(GpuTextureView source, double strength) {
         ready = false;
-        int width = Math.max(1, mc.getWindow().getWidth());
-        int height = Math.max(1, mc.getWindow().getHeight());
+        int width = Math.max(1, source.getWidth(0) / downsample);
+        int height = Math.max(1, source.getHeight(0) / downsample);
         if (buffers[0] == null || buffers[0].getWidth(0) != width || buffers[0].getHeight(0) != height) {
             close();
             try {
@@ -67,7 +83,7 @@ final class UiBackdrop implements AutoCloseable {
             previousStrength = strength;
         }
 
-        render(buffers[0], mc.gameRenderer.mainRenderTarget().getColorTextureView(), MeteorRenderPipelines.BLUR_DOWN, slices[0]);
+        render(buffers[0], source, MeteorRenderPipelines.BLUR_DOWN, slices[0]);
         for (int i = 1; i < buffers.length; i++) render(buffers[i], buffers[i - 1], MeteorRenderPipelines.BLUR_DOWN, slices[i]);
         for (int i = buffers.length - 1; i > 0; i--) render(buffers[i - 1], buffers[i], MeteorRenderPipelines.BLUR_UP, slices[i - 1]);
         ready = true;

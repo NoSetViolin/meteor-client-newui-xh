@@ -6,16 +6,22 @@
 package meteordevelopment.meteorclient.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.sugar.Local;
 import meteordevelopment.meteorclient.MeteorClient;
 import meteordevelopment.meteorclient.gui.GuiThemes;
 import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.systems.modules.misc.BetterChat;
+import meteordevelopment.meteorclient.systems.modules.misc.NewerGui;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.meteorclient.systems.modules.render.NoRender;
 import meteordevelopment.meteorclient.systems.modules.render.Zoom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.scores.Objective;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +34,20 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 @Mixin(Hud.class)
 public abstract class HudMixin {
+    @WrapWithCondition(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
+    private boolean meteor$drawHotbar(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height, @Local Player player) {
+        NewerGui newerGui = Modules.get().get(NewerGui.class);
+        if (!newerGui.isActive()) return true;
+
+        newerGui.queueHotbar(x, y, player.getInventory().getSelectedSlot());
+        return false;
+    }
+
+    @WrapWithCondition(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 1))
+    private boolean meteor$drawVanillaHotbarSelection(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height) {
+        return !Modules.get().isActive(NewerGui.class);
+    }
+
     @Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
     private void onExtractStatusEffectOverlay(CallbackInfo ci) {
         if (Modules.get().get(NoRender.class).noPotionIcons()) ci.cancel();
