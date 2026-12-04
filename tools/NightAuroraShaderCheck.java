@@ -1,4 +1,5 @@
 import meteordevelopment.meteorclient.renderer.NightWispMotion;
+import meteordevelopment.meteorclient.renderer.NightTrailPath;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 import java.nio.file.*;
@@ -55,7 +56,7 @@ public class NightAuroraShaderCheck {
             uniform[4]=0; uniform[5]=0; uniform[6]=1; uniform[7]=1;
             uniform[8]=1; uniform[9]=.5f; uniform[10]=.78f; uniform[11]=.65f;
             uniform[12]=.89f; uniform[13]=.76f; uniform[14]=1; uniform[15]=.22f;
-            uniform[16]=1; uniform[17]=1; uniform[18]=1; uniform[19]=0;
+            uniform[16]=1; uniform[17]=1; uniform[18]=1; uniform[19]=1.5f;
             uniform[20]=0;uniform[21]=0;uniform[22]=1;uniform[23]=1;
             float[] empty=new float[64*64*4]; upload(empty);
             draw(glow); check("Empty item mask does not tint the world",maxAlpha(read())==0);
@@ -66,15 +67,37 @@ public class NightAuroraShaderCheck {
             check("No expanded halo",a[(30*64+27)*4+3]==0 && a[(30*64+36)*4+3]==0);
             int interior=0,filled=0;
             for(int y=21;y<43;y++)for(int x=29;x<35;x++){interior++;if(a[(y*64+x)*4+3]>.02)filled++;}
-            check("Cracks are sparse, not a surface wash",filled<interior/3);
+            check("Cracks preserve unfilled material between lines",filled<interior*3/4);
+            check("Default density produces interior cracks",filled>0);
+            uniform[19]=0;draw(glow);float[] contourOnly=read();
+            boolean clearInterior=true;
+            for(int y=21;y<43;y++)for(int x=29;x<35;x++)clearInterior &= contourOnly[(y*64+x)*4+3]==0;
+            check("Zero crack density leaves the interior clear",clearInterior);
+            check("Zero crack density keeps the contour",contourOnly[(30*64+28)*4+3]>.1);
+            uniform[19]=1.5f;
             for(float r:a)if(!Float.isFinite(r))throw new AssertionError("Nonfinite contour");
             check("Contour shader finite",true);
             check("Distant pixels unchanged",a[3]==0);
             draw(glow); check("Static time is deterministic",Arrays.equals(a,read()));
             uniform[16]=10; draw(glow); check("Edge flow and cracks animate",!Arrays.equals(a,read()));
             uniform[11]=0; draw(glow); check("Zero strength removes glow",maxAlpha(read())==0);
+            // A fully covered item should contain fracture lines in every region, not
+            // just randomly enabled patches. Empty material between lines stays intact.
+            Arrays.fill(mask,1);
+            upload(mask);uniform[11]=.65f;uniform[16]=2;uniform[19]=1.5f;
+            draw(glow);float[] network=read();
+            for(int qy=0;qy<2;qy++)for(int qx=0;qx<2;qx++){
+                int lit=0,clear=0;
+                for(int y=qy*32;y<(qy+1)*32;y++)for(int x=qx*32;x<(qx+1)*32;x++){
+                    float alpha=network[(y*64+x)*4+3];
+                    if(alpha>.025)lit++;if(alpha<.001)clear++;
+                }
+                check("Crack network reaches quadrant "+qx+","+qy,lit>40);
+                check("Material remains visible in quadrant "+qx+","+qy,clear>100);
+            }
             check("No GL errors",glGetError()==GL_NO_ERROR);
             wisps();
+            ribbonChecks(programs.get(3));
             System.out.println("PASS: "+checks+" Aurora GPU/motion assertions.");
         } finally {
             for(int p:programs)glDeleteProgram(p);
@@ -94,6 +117,55 @@ public class NightAuroraShaderCheck {
         for(var trail:m.trails)check("Trail bounded",trail.size()<=44 && trail.size()>20);
         check("Lights follow independent curves",m.points[0].minus(m.points[1]).length()>.001);
         m.clear(); check("History clears on item change",m.points[0]==null && m.trails[0].isEmpty());
+    }
+    private static void ribbonChecks(int program) {
+        List<NightWispMotion.Sample> samples = new ArrayList<>();
+        double[][] positions={{-.7,-.5},{-.3,-.5},{0,-.5},{0,-.1},{0,.5},{.4,.5},{.4,-.25},{.39,.4}};
+        for(int i=0;i<positions.length;i++)samples.add(new NightWispMotion.Sample(
+            new NightWispMotion.Point(positions[i][0],positions[i][1],0),i*8_333_333L));
+        samples.add(samples.getLast()); // Head may coincide with the latest fixed-rate sample.
+        var path=NightTrailPath.build(samples,1);
+        check("Smoothing preserves the light head",path.getLast().point().minus(samples.getLast().point).length()<1e-9);
+        check("Smoothing is bounded",path.size()<=samples.size()*4);
+        for(var joint:path) {
+            if(!Double.isFinite(joint.nx())||!Double.isFinite(joint.ny())||Math.hypot(joint.nx(),joint.ny())>1.50001)
+                throw new AssertionError("Unbounded ribbon join");
+        }
+        check("Reversals cannot create spikes or NaNs",true);
+        float half=.12f;
+        float[] triangles=new float[(path.size()-1)*6*8];
+        int offset=0;
+        for(int i=1;i<path.size();i++){
+            var a=path.get(i-1);var b=path.get(i);
+            var joints=new NightTrailPath.Joint[]{a,a,b,b,b,a};
+            int[] sides={1,-1,-1,-1,1,1};
+            for(int j=0;j<6;j++){
+                var n=joints[j];int sign=sides[j];
+                triangles[offset++]=(float)(n.point().x+n.nx()*half*sign);
+                triangles[offset++]=(float)(n.point().y+n.ny()*half*sign);
+                triangles[offset++]=0;triangles[offset++]=-sign;
+                triangles[offset++]=1;triangles[offset++]=1;triangles[offset++]=1;triangles[offset++]=1;
+            }
+        }
+        glUseProgram(program);glBindBuffer(GL_ARRAY_BUFFER,vbo);
+        glBufferData(GL_ARRAY_BUFFER,triangles,GL_STREAM_DRAW);
+        glVertexAttribPointer(0,2,GL_FLOAT,false,32,0);
+        glEnableVertexAttribArray(1);glVertexAttribPointer(1,2,GL_FLOAT,false,32,8);
+        glEnableVertexAttribArray(2);glVertexAttribPointer(2,4,GL_FLOAT,false,32,16);
+        glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT);
+        glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);
+        glDrawArrays(GL_TRIANGLES,0,triangles.length/8);glDisable(GL_BLEND);
+        float[] rendered=read();
+        for(int i=2;i<path.size()-2;i++){
+            var n=path.get(i);
+            for(double side:new double[]{-.35,0,.35}){
+                int x=(int)((n.point().x+n.nx()*half*side+1)*32);
+                int y=(int)((n.point().y+n.ny()*half*side+1)*32);
+                if(rendered[(y*64+x)*4+3]<.03)throw new AssertionError("Gap at curved ribbon joint "+i);
+            }
+        }
+        check("GPU ribbon stays continuous across turns and reversal",true);
+        check("Ribbon GPU path has no errors",glGetError()==GL_NO_ERROR);
     }
     private static float maxAlpha(float[] a){float m=0;for(int i=3;i<a.length;i+=4)m=Math.max(m,a[i]);return m;}
     private static int texture(){

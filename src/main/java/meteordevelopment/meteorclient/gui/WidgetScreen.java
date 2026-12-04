@@ -310,7 +310,7 @@ public abstract class WidgetScreen extends Screen {
         RENDERER.theme = theme;
         theme.beforeRender();
 
-        RENDERER.begin(graphics);
+        RENDERER.begin(graphics, captureBackdrop());
         RENDERER.setAlpha(animProgress);
         root.render(RENDERER, mouseX, mouseY, delta / 20);
         RENDERER.setAlpha(1);
@@ -338,6 +338,11 @@ public abstract class WidgetScreen extends Screen {
     }
 
     protected void onRenderBefore(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    }
+
+    /** Modal screens can reuse the backdrop already captured by their underlying screen. */
+    protected boolean captureBackdrop() {
+        return true;
     }
 
     @Override

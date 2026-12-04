@@ -16,8 +16,11 @@ import meteordevelopment.meteorclient.systems.modules.render.CameraTweaks;
 import meteordevelopment.meteorclient.systems.modules.render.FreeLook;
 import meteordevelopment.meteorclient.systems.modules.render.Freecam;
 import meteordevelopment.meteorclient.systems.modules.render.NoRender;
+import meteordevelopment.meteorclient.systems.modules.render.ThirdPersonPlus;
 import meteordevelopment.meteorclient.systems.modules.world.HighwayBuilder;
 import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.material.FogType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -42,6 +45,20 @@ public abstract class CameraMixin implements ICamera {
     @Shadow
     protected abstract void setRotation(float yRot, float xRot);
 
+    @Shadow private Entity entity;
+    @Shadow protected abstract void setPosition(Vec3 position);
+
+    @Inject(method = "alignWithEntity", at = @At(value = "FIELD",
+        target = "Lnet/minecraft/client/Camera;detached:Z", opcode = 181, shift = At.Shift.AFTER))
+    private void applyThirdPersonAnchor(float partialTicks, CallbackInfo ci) {
+        setPosition(Modules.get().get(ThirdPersonPlus.class).updateAnchor((Camera) (Object) this, entity));
+    }
+
+    @ModifyExpressionValue(method = "calculateFov", at = @At(value = "INVOKE", target = "Ljava/lang/Integer;intValue()I"))
+    private int thirdPersonFov(int original) {
+        return Modules.get().get(ThirdPersonPlus.class).baseFov(original);
+    }
+
     @Inject(method = "calculateFogType", at = @At("HEAD"), cancellable = true)
     private void getSubmergedFluidState(CallbackInfoReturnable<FogType> cir) {
         if (Modules.get().get(NoRender.class).noLiquidOverlay()) cir.setReturnValue(FogType.NONE);
@@ -50,6 +67,8 @@ public abstract class CameraMixin implements ICamera {
     @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true, name = "cameraDist")
     private float modifyGetMaxZoom(float cameraDist) {
         if (Modules.get().get(Freecam.class).isActive()) return 0;
+        ThirdPersonPlus thirdPerson = Modules.get().get(ThirdPersonPlus.class);
+        if (thirdPerson.thirdPerson()) return thirdPerson.distance.get().floatValue();
 
         CameraTweaks cameraTweaks = Modules.get().get(CameraTweaks.class);
         return cameraTweaks.isActive() ? (float) cameraTweaks.distance : cameraDist;
@@ -57,6 +76,11 @@ public abstract class CameraMixin implements ICamera {
 
     @Inject(method = "getMaxZoom", at = @At("HEAD"), cancellable = true)
     private void onGetMaxZoom(float cameraDist, CallbackInfoReturnable<Float> cir) {
+        ThirdPersonPlus thirdPerson = Modules.get().get(ThirdPersonPlus.class);
+        if (thirdPerson.thirdPerson()) {
+            if (thirdPerson.clip.get()) cir.setReturnValue(thirdPerson.distance.get().floatValue());
+            return;
+        }
         if (Modules.get().get(CameraTweaks.class).clip()) {
             cir.setReturnValue(cameraDist);
         }

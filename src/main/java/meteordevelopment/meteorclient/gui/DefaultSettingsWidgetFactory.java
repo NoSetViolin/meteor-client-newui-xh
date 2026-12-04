@@ -267,7 +267,11 @@ public class DefaultSettingsWidgetFactory extends SettingsWidgetFactory {
         WQuad quad = list.add(theme.quad(setting.get())).widget();
 
         WButton edit = list.add(theme.button(GuiRenderer.EDIT)).widget();
-        edit.action = () -> mc.gui.setScreen(new ColorSettingScreen(theme, setting));
+        edit.action = () -> {
+            ColorSettingScreen picker = new ColorSettingScreen(theme, setting);
+            picker.action = () -> quad.color = setting.get();
+            mc.gui.setScreen(picker);
+        };
 
         reset(table, setting, () -> quad.color = setting.get());
     }

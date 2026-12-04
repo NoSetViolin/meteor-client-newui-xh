@@ -13,3 +13,9 @@ abstract class FrameTimingMixin {
     @Inject(method="render",at=@At("RETURN"))
     private void end(CallbackInfo ci){NightAuroraTiming.end();}
 }
+
+@Mixin(GameRenderer.class)
+abstract class CameraLockMixin {
+    @Inject(method="extractCamera",at=@At("HEAD"))
+    private void lock(CallbackInfo ci){nightcheck.NightAuroraCamera.lock();}
+}

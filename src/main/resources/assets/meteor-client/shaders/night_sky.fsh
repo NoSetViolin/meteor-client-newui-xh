@@ -25,7 +25,7 @@ void main() {
     float n=noise(dir*2.4+vec3(t*.006,t*.002,0));
     float n2=noise(dir*4.8+vec3(n*.8)+vec3(1.7,9.2,3.3)+t*.005);
     vec3 sky=mix(Base.rgb*.72,mix(Base.rgb,vec3(1),.32),n*.65+n2*.35);
-    float horizon=1.0-smoothstep(0.0,.4,abs(dir.y));
+    float horizon=1.0-smoothstep(0.0,.16,abs(dir.y));
     sky=mix(sky,vec3(.82,.84,.86),horizon*Params.x);
     color=vec4(sky,min(1.0,Base.a*1.54));
 }

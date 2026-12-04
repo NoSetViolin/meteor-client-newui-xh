@@ -47,10 +47,13 @@ public class NightMode extends Module {
         .description("Exposure for Aurora mode, independent of Classic settings.")
         .defaultValue(0).range(-2, 1).sliderRange(-2, 1).build());
     public final Setting<Boolean> handGlow = sgHands.add(new BoolSetting.Builder().name("item-glow")
-        .description("Thin flowing item contours with sparse animated hairline cracks; preserves the underlying texture.")
+        .description("Thin item contours and a full-surface fracture network with flowing light; preserves the underlying texture.")
         .defaultValue(true).build());
     public final Setting<Double> glowStrength = sgHands.add(new DoubleSetting.Builder().name("glow-strength")
         .description("Thin item contour opacity.").defaultValue(0.75).range(0, 1).sliderRange(0, 1).build());
+    public final Setting<Double> crackDensity = sgHands.add(new DoubleSetting.Builder().name("crack-density")
+        .description("Density of the full-surface thin crack network. Zero keeps only the thin contour.")
+        .defaultValue(1.5).range(0, 3).sliderRange(0, 3).visible(handGlow::get).build());
     public final Setting<Boolean> swordWisps = sgHands.add(new BoolSetting.Builder().name("sword-wisps")
         .description("Three smoothly drifting lights and tapered trails around each held sword.")
         .defaultValue(true).build());

@@ -86,13 +86,18 @@ public class MeshBuilder {
     }
 
     public MeshBuilder vec3(double x, double y, double z) {
+        return vec3Local(x - cameraX, y, z - cameraZ);
+    }
+
+    /** Writes local coordinates/directions verbatim, without the world-space camera offset. */
+    public MeshBuilder vec3Local(double x, double y, double z) {
         debugVertexBufferCapacity();
 
         long p = verticesPointer;
 
-        memPutFloat(p, (float) (x - cameraX));
+        memPutFloat(p, (float) x);
         memPutFloat(p + 4, (float) y);
-        memPutFloat(p + 8, (float) (z - cameraZ));
+        memPutFloat(p + 8, (float) z);
 
         verticesPointer += 12;
         return this;

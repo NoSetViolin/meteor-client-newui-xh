@@ -32,6 +32,7 @@ public final class NightSkyRenderer implements AutoCloseable {
     private int count;
     private final Color vertexColor = new Color();
     private final Random random = new Random();
+    private final Matrix4f skyRotation = new Matrix4f();
     private boolean prepared;
 
     public void prepare(SkyRenderState state) {
@@ -48,7 +49,8 @@ public final class NightSkyRenderer implements AutoCloseable {
         try {
             if (uniforms == null) uniforms = new FixedUniformStorage<>("NightMode aurora sky", 192, 1);
             if (curtains == null) curtains = new MeshBuilder(NightPipelines.CURTAIN);
-            data.viewProjection.set(camera.projectionMatrix).mul(camera.viewRotationMatrix);
+            skyRotation.set(camera.viewRotationMatrix).setTranslation(0, 0, 0);
+            data.viewProjection.set(camera.projectionMatrix).mul(skyRotation);
             data.inverse.set(data.viewProjection).invert();
             data.base = s.skyColor.get();
             data.primary = s.auroraColor.get();
@@ -97,21 +99,23 @@ public final class NightSkyRenderer implements AutoCloseable {
         // Directions at a unit radius; projection is placed at far depth in the vertex shader.
         for (int k = 0; k < 3; k++) {
             random.setSeed(k * 7919L + 13);
-            double center = -Math.PI / 2 + k * (Math.PI * 2 / 3) + (random.nextDouble() - .5) * .4
-                + t * .004 * (random.nextBoolean() ? 1 : -1);
-            double span = Math.toRadians(95 + random.nextDouble() * 55);
-            double bottom = .36 + .06 * k + .06 * random.nextDouble();
-            double height = .6 + .25 * random.nextDouble();
+            // Overlapping arcs with shared slow rotation avoid dark azimuth gaps.
+            // Lower rims sit around 8–13 degrees above the horizon, visible while looking level.
+            double center = -Math.PI / 2 + k * (Math.PI * 2 / 3) + (random.nextDouble() - .5) * .16
+                + t * .004;
+            double span = Math.toRadians(155 + random.nextDouble() * 15);
+            double bottom = .10 + .025 * k + .03 * random.nextDouble();
+            double height = .45 + .15 * random.nextDouble();
             double scroll = t * .012 + random.nextDouble();
             double[] previous = null;
             for (int j = 0; j <= 56; j++) {
                 double u = j / 56.0, phi = center - span / 2 + span * u;
                 double radius = 1 + .07 * fbm(phi * 1.7 + t * .03, k * 131 + 7)
                     + .03 * Math.sin(phi * 5 + t * .2);
-                double b = bottom + fbm(phi * 2.3 - t * .02, k * 131 + 12) * height * .18;
+                double b = bottom + fbm(phi * 2.3 - t * .02, k * 131 + 12) * height * .12;
                 double top = b + height * (.8 + .2 * noise(phi * 3 + t * .05, k * 131 + 16));
-                double alpha = smooth(u / .18) * smooth((1 - u) / .18)
-                    * (.55 + .45 * Math.sin(phi * 9 - t * .6 + k));
+                double alpha = smooth(u / .08) * smooth((1 - u) / .08)
+                    * (.78 + .22 * Math.sin(phi * 9 - t * .6 + k));
                 double[] p = {Math.cos(phi) * radius, Math.sin(phi) * radius, b, top, u * 7 + scroll, alpha};
                 if (previous != null) {
                     quad(previous, p, false);
@@ -136,7 +140,9 @@ public final class NightSkyRenderer implements AutoCloseable {
 
     private int vertex(double[] p, double y, double v, double alpha) {
         vertexColor.set(255, 255, 255, (int) (255 * Math.clamp(alpha, 0, 1)));
-        return curtains.vec3(p[0], y, p[1]).vec2(p[4], v).color(vertexColor).next();
+        // MeshBuilder.vec3 is for WORLD positions and subtracts the player's X/Z.
+        // These are sky directions, so that implicit translation must never be applied.
+        return curtains.vec3Local(p[0], y, p[1]).vec2(p[4], v).color(vertexColor).next();
     }
 
     private static double smooth(double f) { f = Math.clamp(f, 0, 1); return f * f * (3 - 2 * f); }

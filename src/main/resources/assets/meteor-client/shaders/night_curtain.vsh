@@ -10,7 +10,8 @@ layout(std140) uniform AuroraData {
     vec4 Base; vec4 Primary; vec4 Secondary; vec4 Params;
 };
 void main() {
-    gl_Position=ViewProjection*vec4(Position*128.0,1);
+    // A direction at infinity: camera translation cannot move or shrink the sky.
+    gl_Position=ViewProjection*vec4(Position,0.0);
     gl_Position.z=Params.y>.5 ? 0.0 : -gl_Position.w;
     texCoord=Texture; vertexColor=Color;
 }

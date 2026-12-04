@@ -42,7 +42,7 @@ foreach ($nightLibrary in $nightVersion.libraries) {
 $nightGameJar = Join-Path $nightVersionDir "$Version.jar"
 if (-not (Test-Path -LiteralPath $nightGameJar)) { throw "Missing game jar: $nightGameJar" }
 $nightClasspath += $nightGameJar
-$nightMeteorJar = Join-Path $nightProject 'build/libs/meteor-client-26.4-pre-3-local.jar'
+$nightMeteorJar = Join-Path $nightProject 'build/libs/xiaohansense-26.4-pre-3.jar'
 Copy-Item -LiteralPath $nightMeteorJar -Destination $nightMods
 $nightFabricApi = @(Get-ChildItem -LiteralPath (Join-Path $nightVersionDir 'mods') -Filter 'fabric-api-*.jar')
 if ($nightFabricApi.Count -ne 1) { throw 'Expected one installed Fabric API jar.' }
@@ -63,7 +63,7 @@ try {
 & (Join-Path $JavaHome 'bin/javac.exe') -cp (($nightClasspath + $nightMeteorJar + $nightOrbit) -join ';') -d $nightClasses `
     (Join-Path $PSScriptRoot 'NightModeStartupCheck.java') (Join-Path $PSScriptRoot 'NightModeWorldCheck.java') `
     (Join-Path $PSScriptRoot 'NightAuroraWorldCheck.java') (Join-Path $PSScriptRoot 'NightAuroraTiming.java') `
-    (Join-Path $PSScriptRoot 'NightAuroraTimingMixins.java')
+    (Join-Path $PSScriptRoot 'NightAuroraTimingMixins.java') (Join-Path $PSScriptRoot 'NightAuroraCamera.java')
 if ($LASTEXITCODE -ne 0) { throw 'Could not compile startup fixture.' }
 @{
     schemaVersion = 1; id = 'night-mode-startup-check'; version = '1.0.0'; environment = 'client'
@@ -73,7 +73,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not compile startup fixture.' }
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $nightClasses 'fabric.mod.json') -Encoding utf8
 @{
     required = $true; package = 'nightcheck.mixin'; compatibilityLevel = 'JAVA_25'
-    client = @('FrameTimingMixin'); injectors = @{ defaultRequire = 1 }
+    client = @('FrameTimingMixin', 'CameraLockMixin'); injectors = @{ defaultRequire = 1 }
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $nightClasses 'night-timing.mixins.json') -Encoding utf8
 & (Join-Path $JavaHome 'bin/jar.exe') --create --file (Join-Path $nightMods 'night-mode-startup-check.jar') -C $nightClasses .
 if ($LASTEXITCODE -ne 0) { throw 'Could not package startup fixture.' }

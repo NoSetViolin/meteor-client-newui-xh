@@ -191,6 +191,17 @@ public class NightModeShaderCheck {
         data[28] = 0;
         draw(true);
         compare("sky never receives world-position noise", sky, pixel(128, 128), 0.0001f);
+        float[] broadHaze = pixel(128, 180);
+        data[30] = 1;
+        draw(true);
+        require("Aurora haze leaves the forward upper sky visible", broadHaze[0] > pixel(128, 180)[0] + .05f);
+        compare("Aurora keeps white haze at the horizon", sky, pixel(128, 128), .01f);
+        input(.6f,.6f,.6f,1,190);
+        draw(true);
+        float[] auroraTerrain = pixel(128,128);
+        data[30] = 0;
+        draw(true);
+        compare("Narrower sky haze preserves terrain fog", auroraTerrain, pixel(128,128), .0001f);
 
         // Full-frame UV orientation and alpha survive the actual copy + effect sequence.
         data[20] = 0;

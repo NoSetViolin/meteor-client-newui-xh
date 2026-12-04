@@ -103,6 +103,7 @@ public final class NightHandRenderer implements AutoCloseable {
                     data.primary = settings.auroraColor.get(); data.secondary = settings.auroraSecondary.get();
                     data.alpha = amount * settings.glowStrength.get().floatValue();
                     data.time = NightAtmosphere.time();
+                    data.crackDensity = settings.crackDensity.get().floatValue();
                     for (int side = 0; side < 2; side++) {
                         float[] b = capture.itemBounds(side);
                         if (Float.isFinite(b[0])) data.bounds[side].set((b[0] + 1) * .5f, (b[1] + 1) * .5f,
@@ -172,11 +173,12 @@ public final class NightHandRenderer implements AutoCloseable {
             for (int i = 0; i < 3; i++) {
                 var trail = new ArrayList<>(wisps[side].trails[i]);
                 trail.add(new NightWispMotion.Sample(wisps[side].points[i], now));
+                var path = NightTrailPath.build(trail, aspect);
                 double size = Math.clamp(radius * .045, .012, .045);
                 for (int layer = 0; layer < 3; layer++) {
                     double scale = layer == 0 ? 2.4 : layer == 1 ? .9 : .2;
                     float opacity = layer == 0 ? .18f : layer == 1 ? .7f : .85f;
-                    ribbon(trail, now, life, size * scale, aspect, layer, opacity);
+                    ribbon(path, now, life, size * scale, layer, opacity);
                 }
                 var head = wisps[side].points[i];
                 for (int layer = 0; layer < 3; layer++) {
@@ -192,24 +194,17 @@ public final class NightHandRenderer implements AutoCloseable {
             .pipeline(NightPipelines.WISPS).mesh(wispMesh).end();
     }
 
-    private void ribbon(List<NightWispMotion.Sample> trail, long now, double life, double width, float aspect, int layer, float opacity) {
-        for (int i = 1; i < trail.size(); i++) {
-            var a = trail.get(i - 1); var b = trail.get(i);
-            double dx = (b.point.x - a.point.x) * aspect, dy = b.point.y - a.point.y;
-            double len = Math.hypot(dx, dy);
-            if (len < .000001) continue;
-            double nx = -dy / len / aspect, ny = dx / len;
-            double ra = Math.clamp(1 - (now - a.time) / (life * 1e9), 0, 1);
-            double rb = Math.clamp(1 - (now - b.time) / (life * 1e9), 0, 1);
-            double wa = width * Math.pow(ra, .8), wb = width * Math.pow(rb, .8);
-            wispMesh.ensureQuadCapacity();
-            tint(layer, (float) (opacity * ra * ra));
-            int v0 = v(a.point.x + nx * wa, a.point.y + ny * wa, 0, -1);
-            int v1 = v(a.point.x - nx * wa, a.point.y - ny * wa, 0, 1);
-            tint(layer, (float) (opacity * rb * rb));
-            int v2 = v(b.point.x - nx * wb, b.point.y - ny * wb, 0, 1);
-            int v3 = v(b.point.x + nx * wb, b.point.y + ny * wb, 0, -1);
-            wispMesh.quad(v0, v1, v2, v3);
+    private void ribbon(List<NightTrailPath.Joint> path, long now, double life, double width, int layer, float opacity) {
+        int previousLeft = -1, previousRight = -1;
+        for (var joint : path) {
+            double remaining = Math.clamp(1 - (now - joint.time()) / (life * 1e9), 0, 1);
+            double half = width * Math.pow(remaining, .8);
+            wispMesh.ensureCapacity(2, 6);
+            tint(layer, (float) (opacity * remaining * remaining));
+            int left = v(joint.point().x + joint.nx() * half, joint.point().y + joint.ny() * half, 0, -1);
+            int right = v(joint.point().x - joint.nx() * half, joint.point().y - joint.ny() * half, 0, 1);
+            if (previousLeft >= 0) wispMesh.quad(previousLeft, previousRight, right, left);
+            previousLeft = left; previousRight = right;
         }
     }
 
@@ -249,7 +244,7 @@ public final class NightHandRenderer implements AutoCloseable {
     }
 
     private static final class Data implements DynamicGpuDataStorage.DynamicGpuData {
-        float width, height, outWidth, outHeight, alpha, time;
+        float width, height, outWidth, outHeight, alpha, time, crackDensity;
         final Vector4f[] bounds = {new Vector4f(), new Vector4f()};
         Color primary, secondary;
         @Override public void write(@NonNull ByteBuffer buffer) {
@@ -257,7 +252,7 @@ public final class NightHandRenderer implements AutoCloseable {
                 .putVec4(bounds[0])
                 .putVec4(primary.r / 255f, primary.g / 255f, primary.b / 255f, alpha)
                 .putVec4(secondary.r / 255f, secondary.g / 255f, secondary.b / 255f, .22f)
-                .putVec4(time, 1, 1, 0)
+                .putVec4(time, 1, 1, crackDensity)
                 .putVec4(bounds[1]);
         }
     }

@@ -170,6 +170,7 @@ tasks {
     }
 
     jar {
+        archiveFileName.set("xiaohansense-${libs.versions.minecraft.get()}.jar")
         inputs.property("archivesName", archivesBaseName)
         val licenseName = "LICENSE_$archivesBaseName"
 

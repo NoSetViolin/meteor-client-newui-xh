@@ -465,7 +465,7 @@ public class MeteorGuiTheme extends GuiTheme {
     }
 
     private boolean modernScreen() {
-        return mc.gui.screen() instanceof ModulesScreen || mc.gui.screen() instanceof ModuleScreen;
+        return ModernWidgetStyle.isModernScreen();
     }
 
     @Override

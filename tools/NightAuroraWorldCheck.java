@@ -20,7 +20,12 @@ public final class NightAuroraWorldCheck {
     private static long benchmarkStart;
     private static java.util.concurrent.CompletableFuture<?> reload;
     private static int reloadFrames;
+    private static boolean visibility;
+    private static int visibilityFrame;
+    private static boolean movement;
+    private static int movementFrame;
     public static void start() {
+        nightcheck.NightAuroraCamera.enabled=true;
         MeteorClient.EVENT_BUS.subscribe(new ConsumerListener<>(RenderAfterWorldEvent.class, e -> {
             try { tick(); } catch (Throwable failure) { failure.printStackTrace(); System.exit(1); }
         }));
@@ -34,6 +39,8 @@ public final class NightAuroraWorldCheck {
     private static void tick() throws Exception {
         var mc = Minecraft.getInstance();
         mc.getFramerateLimitTracker().onInputReceived();
+        if(movement){movementCheck();return;}
+        if(visibility){visibilityCheck();return;}
         frame++;
         if(frame>600 && Boolean.getBoolean("nightmode.benchmark")){benchmark();return;}
         if (frame == 1) {
@@ -115,9 +122,91 @@ public final class NightAuroraWorldCheck {
             if(reloadFrames==45){
                 capture("aurora-after-reload");
                 Files.writeString(Path.of("night-aurora-lifecycle.ok"),"PASS: special item mask, third-person cleanup, sword swings, resize, disable release and resource reload.\n");
+                visibility=true;
+            }
+        }
+    }
+    private static void visibilityCheck() throws Exception {
+        int direction=visibilityFrame/100,step=visibilityFrame%100;
+        if(direction==4){
+            Files.writeString(Path.of("night-aurora-visibility.ok"),"PASS: visible aurora at level pitch in all four cardinal directions, default white fog enabled.\n");
+            movement=true;return;
+        }
+        if(step==0){
+            nightcheck.NightAuroraCamera.yaw=direction*90;
+            nightcheck.NightAuroraCamera.pitch=0;
+            s.fog.set(true);s.auroraSpeed.set(0.0);s.auroraBrightness.set(0.0);
+            command("gamemode spectator NightModeCheck","tp NightModeCheck 0 130 0 "+(direction*90)+" 0");
+        }
+        String name="aurora-level-"+direction*90;
+        if(step==30)capture(name+"-baseline");
+        if(step==31)s.auroraBrightness.set(1.0);
+        if(step==60)capture(name);
+        if(step==90){
+            try(var before=image(name+"-baseline");var after=image(name)){
+                int visible=0;
+                // Excludes the horizon and the very top of the screen: normal forward sky.
+                for(int y=70;y<210;y++)for(int x=80;x<Math.min(774,after.getWidth());x++){
+                    int a=after.getPixel(x,y),b=before.getPixel(x,y);
+                    if(r(a)-r(b)+b(a)-b(b)>20)visible++;
+                }
+                if(visible<1000)throw new AssertionError("Aurora missing while looking level at yaw "+direction*90+": "+visible);
+                System.out.println("NIGHT AURORA visibility yaw="+direction*90+" visiblePixels="+visible);
+            }
+        }
+        visibilityFrame++;
+    }
+    private static void movementCheck() throws Exception {
+        double[][] places={{.5,130,.5},{8192.5,90,-6143.5},{-11999.5,220,9000.5},{250000.5,130,-249999.5},{.5,512,.5}};
+        int index=movementFrame/100,step=movementFrame%100;
+        if(index<places.length){
+            var place=places[index];
+            if(step==0){
+                nightcheck.NightAuroraCamera.yaw=0;nightcheck.NightAuroraCamera.pitch=0;
+                Minecraft.getInstance().options.renderDistance().set(2);
+                s.auroraSpeed.set(0.0);s.auroraBrightness.set(1.0);s.fog.set(true);
+                command("tp NightModeCheck "+place[0]+" "+place[1]+" "+place[2]+" 0 0");
+            }
+            if(step==60){
+                var position=Minecraft.getInstance().gameRenderer.mainCamera().position();
+                if(Math.abs(position.x-place[0])>1||Math.abs(position.z-place[2])>1)
+                    throw new AssertionError("Teleport not applied: "+position);
+                capture("aurora-position-"+index);
+            }
+            if(step==90&&index>0){
+                try(var origin=image("aurora-position-0");var moved=image("aurora-position-"+index)){
+                    int changed=0,total=0;
+                    for(int y=30;y<200;y++)for(int x=60;x<900;x++){
+                        int a=origin.getPixel(x,y),b=moved.getPixel(x,y);
+                        if(Math.abs(r(a)-r(b))+Math.abs(g(a)-g(b))+Math.abs(b(a)-b(b))>3)changed++;
+                        total++;
+                    }
+                    if(changed>total/100)throw new AssertionError("Sky moved/shrank with camera position: "+changed+"/"+total);
+                    System.out.println("NIGHT SKY position invariance "+index+" changed="+changed+"/"+total);
+                }
+            }
+        } else {
+            int turn=movementFrame-places.length*100;
+            var mc=Minecraft.getInstance();
+            if(turn==0){
+                nightcheck.NightAuroraCamera.pitch=-22;
+                command("gamemode creative NightModeCheck","tp NightModeCheck 0 99 0 0 -22",
+                    "item replace entity NightModeCheck weapon.mainhand with minecraft:diamond_sword");
+                s.auroraSpeed.set(1.0);
+            }
+            if(turn>30&&turn<180){
+                nightcheck.NightAuroraCamera.yaw+=(turn/30%2==0?18:-18);
+                nightcheck.NightAuroraCamera.pitch=(float)(-15+20*Math.sin(turn*.15));
+                if(turn%12==0)mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND,mc.player.getMainHandItem().getAttackAnimation(),false);
+                if(turn%15==0)capture("aurora-fast-turn-"+turn);
+            }
+            if(turn==200){
+                Files.writeString(Path.of("night-aurora-movement.ok"),
+                    "PASS: sky pixels invariant across positive/negative distant positions, altitude changes and 250,000-block travel; fast camera turns and sword swings captured without fallback.\n");
                 mc.stop();
             }
         }
+        movementFrame++;
     }
     private static com.mojang.renderpearl.api.textures.GpuTextureView handTarget()throws Exception{
         for(var f:Minecraft.getInstance().gameRenderer.getClass().getDeclaredFields()){
@@ -204,6 +293,16 @@ public final class NightAuroraWorldCheck {
                 var p=renderer.getClass().getDeclaredField("prepared");p.setAccessible(true);
                 System.out.println("NIGHT sky prepared="+p.get(renderer));
                 if(s.isActive()&&!p.getBoolean(renderer))throw new AssertionError("Active sky was not prepared");
+                if(p.getBoolean(renderer)){
+                    var meshField=renderer.getClass().getDeclaredField("curtains");meshField.setAccessible(true);
+                    var mesh=(meteordevelopment.meteorclient.renderer.MeshBuilder)meshField.get(renderer);
+                    var vertexField=mesh.getClass().getDeclaredField("vertices");vertexField.setAccessible(true);
+                    var bytes=((java.nio.ByteBuffer)vertexField.get(mesh)).duplicate().order(java.nio.ByteOrder.nativeOrder());
+                    for(int i=0;i<mesh.getIndicesCount()/6*4;i++){
+                        if(Math.abs(bytes.getFloat(i*24))>1.2||Math.abs(bytes.getFloat(i*24+8))>1.2)
+                            throw new AssertionError("Camera/world offset leaked into sky-direction vertex");
+                    }
+                }
             }
         } catch(Exception e) { throw new RuntimeException(e); }
         Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), image -> {

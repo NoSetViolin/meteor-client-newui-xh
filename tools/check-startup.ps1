@@ -37,7 +37,7 @@ foreach ($startupLibrary in $startupManifest.libraries) {
     $startupClasspath += $startupLibraryFile
 }
 $startupClasspath += Join-Path $startupVersionDir "$Version.jar"
-$startupMeteor = Join-Path $startupProject 'build/libs/meteor-client-26.4-pre-3-local.jar'
+$startupMeteor = Join-Path $startupProject 'build/libs/xiaohansense-26.4-pre-3.jar'
 Copy-Item -LiteralPath $startupMeteor -Destination $startupMods
 $startupApi = @(Get-ChildItem -LiteralPath (Join-Path $startupVersionDir 'mods') -Filter 'fabric-api-*.jar')
 if ($startupApi.Count -ne 1) { throw 'Expected one installed Fabric API jar.' }

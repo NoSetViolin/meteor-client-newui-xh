@@ -7,13 +7,19 @@ package meteordevelopment.meteorclient.gui.screens.settings;
 
 import meteordevelopment.meteorclient.gui.GuiTheme;
 import meteordevelopment.meteorclient.gui.WidgetScreen;
-import meteordevelopment.meteorclient.gui.WindowScreen;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
+import meteordevelopment.meteorclient.gui.renderer.MenuWindowPosition;
+import meteordevelopment.meteorclient.gui.themes.meteor.NeverloseUi;
+import meteordevelopment.meteorclient.gui.themes.meteor.widgets.pressable.WThemeModeButton;
+import meteordevelopment.meteorclient.gui.utils.Cell;
 import meteordevelopment.meteorclient.gui.widgets.WQuad;
 import meteordevelopment.meteorclient.gui.widgets.WWidget;
+import meteordevelopment.meteorclient.gui.widgets.containers.WContainer;
+import meteordevelopment.meteorclient.gui.widgets.containers.WView;
 import meteordevelopment.meteorclient.gui.widgets.containers.WHorizontalList;
 import meteordevelopment.meteorclient.gui.widgets.containers.WTable;
 import meteordevelopment.meteorclient.gui.widgets.input.WIntEdit;
+import meteordevelopment.meteorclient.gui.widgets.input.WTextBox;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WButton;
 import meteordevelopment.meteorclient.gui.widgets.pressable.WCheckbox;
 import meteordevelopment.meteorclient.settings.Setting;
@@ -21,13 +27,20 @@ import meteordevelopment.meteorclient.utils.misc.NbtUtils;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
+import static meteordevelopment.meteorclient.utils.Utils.getWindowWidth;
+import static meteordevelopment.meteorclient.utils.Utils.getWindowHeight;
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 
-public class ColorSettingScreen extends WindowScreen {
+public class ColorSettingScreen extends WidgetScreen {
     private static final Color[] HUE_COLORS = {new Color(255, 0, 0), new Color(255, 255, 0), new Color(0, 255, 0), new Color(0, 255, 255), new Color(0, 0, 255), new Color(255, 0, 255), new Color(255, 0, 0)};
     private static final Color WHITE = new Color(255, 255, 255);
     private static final Color BLACK = new Color(0, 0, 0);
+    private static final Color CLEAR_BLACK = new Color(0, 0, 0, 0);
+    private static final Color CHECKER_DARK = new Color(120, 120, 120);
+    private static final Color CHECKER_LIGHT = new Color(175, 175, 175);
 
     public Runnable action;
 
@@ -40,6 +53,10 @@ public class ColorSettingScreen extends WindowScreen {
 
     private WIntEdit rItb, gItb, bItb, aItb;
     private WCheckbox rainbow;
+    private WTextBox hex;
+    private WView content;
+    private WColorPanel panel;
+    private double previousScale = -1;
 
     public ColorSettingScreen(GuiTheme theme, Setting<SettingColor> setting) {
         super(theme, "Select Color");
@@ -49,8 +66,62 @@ public class ColorSettingScreen extends WindowScreen {
 
     @Override
     public void initWidgets() {
+        panel = super.add(new WColorPanel()).widget();
+    }
+
+    @Override
+    public <W extends WWidget> Cell<W> add(W widget) {
+        return content.add(widget);
+    }
+
+    @Override
+    public void renderCustom(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        double scale = theme.scale(1);
+        if (scale != previousScale) {
+            previousScale = scale;
+            invalidate();
+            if (parent instanceof WidgetScreen screen) screen.invalidate();
+        }
+        // Finish the underlying screen's batch before drawing the modal. It supplies the
+        // same scene backdrop; no repeated blur and no input is forwarded to that screen.
+        if (parent instanceof WidgetScreen screen) {
+            screen.mouseMoved(-10000, -10000);
+            screen.renderCustom(graphics, -10000, -10000, delta);
+        }
+        super.renderCustom(graphics, mouseX, mouseY, delta);
+    }
+
+    @Override
+    protected boolean captureBackdrop() {
+        return !(parent instanceof WidgetScreen);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+        double scale = mc.getWindow().getGuiScale();
+        if (panel != null && !panel.isOver(click.x() * scale, click.y() * scale)) {
+            if (click.button() == MOUSE_BUTTON_LEFT) onClose();
+            return true;
+        }
+        super.mouseClicked(click, doubled);
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        return true;
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        super.resize(width, height);
+        if (parent instanceof WidgetScreen screen) screen.invalidate();
+    }
+
+    private void initContent() {
         // Top
-        displayQuad = add(theme.quad(setting.get())).expandX().widget();
+        displayQuad = add(new WColorPreview()).expandX().widget();
 
         brightnessQuad = add(new WBrightnessQuad()).expandX().widget();
 
@@ -60,23 +131,39 @@ public class ColorSettingScreen extends WindowScreen {
         WTable rgbaTable = add(theme.table()).expandX().widget();
 
         rgbaTable.add(theme.label("R:"));
-        rItb = rgbaTable.add(theme.intEdit(setting.get().r, 0, 255, 0, 255, false)).expandX().widget();
+        rItb = rgbaTable.add(theme.intEdit(setting.get().r, 0, 255, 0, 255, true)).expandX().widget();
         rItb.action = this::rgbaChanged;
-        rgbaTable.row();
 
         rgbaTable.add(theme.label("G:"));
-        gItb = rgbaTable.add(theme.intEdit(setting.get().g, 0, 255, 0, 255, false)).expandX().widget();
+        gItb = rgbaTable.add(theme.intEdit(setting.get().g, 0, 255, 0, 255, true)).expandX().widget();
         gItb.action = this::rgbaChanged;
         rgbaTable.row();
 
         rgbaTable.add(theme.label("B:"));
-        bItb = rgbaTable.add(theme.intEdit(setting.get().b, 0, 255, 0, 255, false)).expandX().widget();
+        bItb = rgbaTable.add(theme.intEdit(setting.get().b, 0, 255, 0, 255, true)).expandX().widget();
         bItb.action = this::rgbaChanged;
-        rgbaTable.row();
 
         rgbaTable.add(theme.label("A:"));
-        aItb = rgbaTable.add(theme.intEdit(setting.get().a, 0, 255, 0, 255, false)).expandX().widget();
+        aItb = rgbaTable.add(theme.intEdit(setting.get().a, 0, 255, 0, 255, true)).expandX().widget();
         aItb.action = this::rgbaChanged;
+
+        WHorizontalList hexRow = add(theme.horizontalList()).expandX().widget();
+        hexRow.add(theme.label("HEX")).padRight(8);
+        hex = hexRow.add(theme.textBox(hexValue(), "#RRGGBBAA")).expandX().widget();
+        hex.tooltip = "Hex color: #RRGGBB or #RRGGBBAA";
+        hex.action = () -> {
+            String value = hex.get().trim();
+            if (value.matches("#?[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")) {
+                SettingColor parsed = parseHex(value.startsWith("#") ? value : "#" + value);
+                if (parsed != null) {
+                    parsed.rainbow = setting.get().rainbow;
+                    setting.set(parsed);
+                    setFromSetting();
+                    callAction();
+                }
+            }
+        };
+        hex.actionOnUnfocused = () -> hex.set(hexValue());
 
         // Rainbow
         WHorizontalList rainbowList = add(theme.horizontalList()).expandX().widget();
@@ -85,13 +172,14 @@ public class ColorSettingScreen extends WindowScreen {
         rainbow.action = () -> {
             setting.get().rainbow = rainbow.checked;
             setting.onChanged();
+            callAction();
         };
         rainbowList.add(rainbow).expandCellX().right();
 
         // Bottom
         WHorizontalList bottomList = add(theme.horizontalList()).expandX().widget();
 
-        WButton backButton = bottomList.add(theme.button("Back")).expandX().widget();
+        WButton backButton = bottomList.add(theme.button("Done")).expandX().widget();
         backButton.action = this::onClose;
 
         WButton copyButton = bottomList.add(theme.button(GuiRenderer.COPY)).widget();
@@ -126,10 +214,94 @@ public class ColorSettingScreen extends WindowScreen {
         displayQuad.color.set(setting.get());
         hueQuad.calculateFromSetting(true);
         brightnessQuad.calculateFromColor(setting.get(), true);
+        if (hex != null && !hex.isFocused()) hex.set(hexValue());
     }
 
     private void callAction() {
+        if (hex != null && !hex.isFocused()) hex.set(hexValue());
         if (action != null) action.run();
+    }
+
+    private String hexValue() {
+        SettingColor c = setting.get();
+        return String.format("#%02X%02X%02X%02X", c.r, c.g, c.b, c.a);
+    }
+
+    private final class WColorPanel extends WContainer {
+        private WButton close;
+        private WThemeModeButton mode;
+        private double appear;
+
+        @Override public void init() {
+            content = add(theme.view()).widget();
+            content.spacing = 10;
+            content.scrollOnlyWhenMouseOver = true;
+            close = add(theme.button("×")).widget();
+            close.tooltip = "Close color picker";
+            close.action = ColorSettingScreen.this::onClose;
+            mode = add(new WThemeModeButton()).widget();
+            initContent();
+        }
+
+        @Override public void calculateSize() {
+            content.maxHeight = Math.max(1, theme.scale(552 - 86));
+            super.calculateSize();
+        }
+
+        @Override protected void onCalculateSize() {
+            width = Math.min(theme.scale(430), Math.max(1, getWindowWidth() - theme.scale(24)));
+            height = Math.min(theme.scale(552), Math.max(1, getWindowHeight() - theme.scale(24)));
+        }
+
+        @Override protected void onCalculateWidgetPositions() {
+            var menu = MenuWindowPosition.place(theme.scale(NeverloseUi.DESIGN_WIDTH), theme.scale(NeverloseUi.DESIGN_HEIGHT));
+            x = Math.clamp(menu.x() + theme.scale((NeverloseUi.DESIGN_WIDTH + 192) / 2.0) - width / 2,
+                0, Math.max(0, getWindowWidth() - width));
+            y = Math.clamp(menu.y() + theme.scale(NeverloseUi.DESIGN_HEIGHT) / 2 - height / 2,
+                0, Math.max(0, getWindowHeight() - height));
+            content.x = x + theme.scale(20);
+            content.y = y + theme.scale(70);
+            content.width = width - theme.scale(40);
+            content.height = Math.min(content.height, height - theme.scale(86));
+            close.x = x + width - theme.scale(20) - close.width;
+            close.y = y + theme.scale(18);
+            mode.x = close.x - theme.scale(10) - mode.width;
+            mode.y = y + theme.scale(16);
+        }
+
+        @Override protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+            appear = NeverloseUi.animate(theme, appear, 1, delta);
+            var menu = MenuWindowPosition.place(theme.scale(NeverloseUi.DESIGN_WIDTH), theme.scale(NeverloseUi.DESIGN_HEIGHT));
+            renderer.roundedQuad(menu.x(), menu.y(), theme.scale(NeverloseUi.DESIGN_WIDTH), theme.scale(NeverloseUi.DESIGN_HEIGHT),
+                theme.scale(12), new Color(0, 0, 0, (int) (70 * appear)));
+            if (NeverloseUi.effects(theme)) renderer.windowShadow(x, y + theme.scale(4), width, height, theme.scale(18),
+                theme.scale(16), new Color(0, 0, 0, (int) (110 * appear)));
+            NeverloseUi.glass(renderer, theme, x, y, width, height, theme.scale(18),
+                NeverloseUi.cardSurface(theme), NeverloseUi.border(theme), appear);
+            renderer.textScaled("Color", x + theme.scale(20), y + theme.scale(15), NeverloseUi.text(theme), 1.2);
+            renderer.textScaled(NeverloseUi.fit(theme, setting.title, width - theme.scale(150), .8),
+                x + theme.scale(20), y + theme.scale(40), NeverloseUi.muted(theme), .8);
+            renderer.quad(x + theme.scale(20), y + theme.scale(59), width - theme.scale(40),
+                Math.max(1, theme.scale(.75)), NeverloseUi.separator(theme));
+        }
+    }
+
+    private final class WColorPreview extends WQuad {
+        WColorPreview() { super(new Color(setting.get())); }
+        @Override protected void onCalculateSize() { width = theme.scale(100); height = theme.scale(24); }
+        @Override protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
+            double tile = Math.max(1, theme.scale(6));
+            renderer.scissorStart(x, y, width, height);
+            for (int row = 0; row < Math.ceil(height / tile); row++) {
+                for (int column = 0; column < Math.ceil(width / tile); column++) {
+                    renderer.quad(x + column * tile, y + row * tile, tile, tile,
+                        (row + column) % 2 == 0 ? CHECKER_DARK : CHECKER_LIGHT);
+                }
+            }
+            renderer.quad(x, y, width, height, color);
+            renderer.scissorEnd();
+            NeverloseUi.outline(renderer, theme, x, y, width, height, 0, NeverloseUi.border(theme));
+        }
     }
 
     @Override
@@ -245,19 +417,15 @@ public class ColorSettingScreen extends WindowScreen {
         boolean dragging;
         double lastMouseX, lastMouseY;
 
-        double fixedHeight = -1;
-
         @Override
         protected void onCalculateSize() {
-            double s = theme.scale(75);
+            width = theme.scale(100);
+            height = theme.scale(160);
+        }
 
-            width = s;
-            height = s;
-
-            if (fixedHeight != -1) {
-                height = fixedHeight;
-                fixedHeight = -1;
-            }
+        @Override protected void onCalculateWidgetPositions() {
+            handleX = saturation * width;
+            handleY = (1 - value) * height;
         }
 
         void calculateFromColor(Color c, boolean calculateNow) {
@@ -278,14 +446,14 @@ public class ColorSettingScreen extends WindowScreen {
 
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
-            if (doubled) return false;
+            if (doubled || click.button() != MOUSE_BUTTON_LEFT) return false;
 
             if (mouseOver) {
                 dragging = true;
                 setFocused(true);
 
-                handleX = lastMouseX - x;
-                handleY = lastMouseY - y;
+                handleX = click.x() - x;
+                handleY = click.y() - y;
                 handleMoved();
 
                 return true;
@@ -329,8 +497,8 @@ public class ColorSettingScreen extends WindowScreen {
         }
 
         void handleMoved() {
-            double handleXPercentage = handleX / width;
-            double handleYPercentage = handleY / height;
+            double handleXPercentage = Math.clamp(handleX / Math.max(1, width), 0, 1);
+            double handleYPercentage = Math.clamp(handleY / Math.max(1, height), 0, 1);
 
             saturation = handleXPercentage;
             value = 1 - handleYPercentage;
@@ -340,20 +508,14 @@ public class ColorSettingScreen extends WindowScreen {
 
         @Override
         protected void onRender(GuiRenderer renderer, double mouseX, double mouseY, double delta) {
-            if (height != Math.round(width)) {
-                fixedHeight = Math.round(width);
-                invalidate();
-
-                handleX = saturation * width;
-                handleY = (1 - value) * fixedHeight;
-            }
-
             hueQuad.calculateColor();
 
-            renderer.quad(x, y, width, height, WHITE, hueQuad.color, BLACK, BLACK);
+            renderer.quad(x, y, width, height, WHITE, hueQuad.color, hueQuad.color, WHITE);
+            renderer.quad(x, y, width, height, CLEAR_BLACK, CLEAR_BLACK, BLACK, BLACK);
 
-            double s = theme.scale(2);
-            renderer.quad(x + handleX - s / 2, y + handleY - s / 2, s, s, WHITE);
+            double s = Math.max(2, theme.scale(4));
+            renderer.roundedOutline(x + handleX - s, y + handleY - s, s * 2, s * 2, s, 1, BLACK);
+            renderer.roundedOutline(x + handleX - s + 1, y + handleY - s + 1, s * 2 - 2, s * 2 - 2, s - 1, 1, WHITE);
         }
     }
 
@@ -379,15 +541,13 @@ public class ColorSettingScreen extends WindowScreen {
                 if (parsed == null) return false;
             }
 
+            parsed.validate();
             setting.set(parsed);
         }
 
         callAction();
 
-        if (parent instanceof WidgetScreen p) {
-            p.reload();
-        }
-        reload();
+        setFromSetting();
 
         return true;
     }
@@ -432,12 +592,10 @@ public class ColorSettingScreen extends WindowScreen {
         private boolean dragging;
         private double lastMouseX;
 
-        private boolean calculateHandleXOnLayout;
-
         @Override
         protected void onCalculateSize() {
             width = theme.scale(75);
-            height = theme.scale(10);
+            height = theme.scale(14);
         }
 
         void calculateFromSetting(boolean calculateNow) {
@@ -480,20 +638,12 @@ public class ColorSettingScreen extends WindowScreen {
             if (calculateNow) {
                 double huePercentage = hueAngle / 360;
                 handleX = huePercentage * width;
-            } else {
-                calculateHandleXOnLayout = true;
             }
         }
 
         @Override
         protected void onCalculateWidgetPositions() {
-            if (calculateHandleXOnLayout) {
-                double huePercentage = hueAngle / 360;
-                handleX = huePercentage * width;
-
-                calculateHandleXOnLayout = false;
-            }
-
+            handleX = hueAngle / 360 * width;
             super.onCalculateWidgetPositions();
         }
 
@@ -555,13 +705,13 @@ public class ColorSettingScreen extends WindowScreen {
 
         @Override
         public boolean onMouseClicked(MouseButtonEvent click, boolean doubled) {
-            if (doubled) return false;
+            if (doubled || click.button() != MOUSE_BUTTON_LEFT) return false;
 
             if (mouseOver) {
                 dragging = true;
                 setFocused(true);
 
-                handleX = lastMouseX - x;
+                handleX = click.x() - x;
                 calculateHueAngleFromHandleX();
                 hsvChanged();
 
@@ -600,7 +750,7 @@ public class ColorSettingScreen extends WindowScreen {
         }
 
         void calculateHueAngleFromHandleX() {
-            double handleXPercentage = handleX / (width - 4);
+            double handleXPercentage = Math.clamp(handleX / Math.max(1, width), 0, 1);
             hueAngle = handleXPercentage * 360;
         }
 

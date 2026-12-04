@@ -14,7 +14,7 @@ layout(std140) uniform NightData {
     vec4 Camera; // wrapped world xyz, depth available
     vec4 Grading; // strength (including fade), exposure stops, tint, blue -> violet
     vec4 Fog; // sky darkness, density (0 disables), start, end
-    vec4 Detail; // variation, zero-to-one clip Z, reserved
+    vec4 Detail; // variation, zero-to-one clip Z, Aurora mode, reserved
 };
 
 // Periodic lattice keeps small coordinates even at the world border. Both noise
@@ -69,7 +69,7 @@ void main() {
             graded = mix(graded, nightSky, Fog.x * amount * (1.0 - 0.7 * highlight));
             graded *= 1.0 - Fog.x * amount * 0.45 * (1.0 - highlight);
             if (Fog.y > 0.0) {
-                float horizon = 1.0 - smoothstep(0.0, 0.4, abs(normalize(relative).y));
+                float horizon = 1.0 - smoothstep(0.0, Detail.z > 0.5 ? 0.16 : 0.4, abs(normalize(relative).y));
                 float horizonVeil = min(0.985, 1.0 - exp2(-3.0 * Fog.y));
                 horizonVeil = 1.0 - pow(1.0 - horizonVeil, amount);
                 graded = mix(graded, fogColor, horizon * horizonVeil);

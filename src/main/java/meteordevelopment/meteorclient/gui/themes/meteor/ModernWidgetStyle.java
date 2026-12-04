@@ -8,6 +8,7 @@ package meteordevelopment.meteorclient.gui.themes.meteor;
 import meteordevelopment.meteorclient.gui.renderer.GuiRenderer;
 import meteordevelopment.meteorclient.gui.screens.ModuleScreen;
 import meteordevelopment.meteorclient.gui.screens.ModulesScreen;
+import meteordevelopment.meteorclient.gui.screens.settings.ColorSettingScreen;
 import meteordevelopment.meteorclient.utils.render.color.Color;
 
 import static meteordevelopment.meteorclient.MeteorClient.mc;
@@ -17,7 +18,7 @@ public final class ModernWidgetStyle {
     }
 
     public static boolean isModuleDetails() {
-        return mc.gui.screen() instanceof ModuleScreen;
+        return mc.gui.screen() instanceof ModuleScreen || mc.gui.screen() instanceof ColorSettingScreen;
     }
 
     public static boolean isModernScreen() {

@@ -13,8 +13,8 @@ void main() {
     float alpha=vertexColor.a*Base.a*Primary.a;
     if(v<0.0) {
         float edge=1.0-abs((-v-1.0)*2.0-1.0);
-        color=vec4(mix(Primary.rgb,vec3(1),.25),alpha*edge*.65);
+        color=vec4(mix(Primary.rgb,vec3(1),.25),alpha*edge*.8);
     } else {
-        color=vec4(mix(Primary.rgb,Secondary.rgb,v),alpha*stripe*.5);
+        color=vec4(mix(Primary.rgb,Secondary.rgb,v),alpha*stripe*.75);
     }
 }

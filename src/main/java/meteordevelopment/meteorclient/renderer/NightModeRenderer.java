@@ -95,6 +95,7 @@ public final class NightModeRenderer implements AutoCloseable {
             data.tint = aurora ? 0 : settings.tint.get().floatValue();
             data.hue = settings.hue.get().floatValue();
             data.skyDarkness = aurora ? 0 : settings.skyDarkness.get().floatValue();
+            data.aurora = aurora ? 1 : 0;
             data.fog = useFog ? settings.fogDensity.get().floatValue() : 0;
             // A high chunk view distance must not push all visible fog beyond the scene.
             float distance = Math.max(16, Math.min(mc.options.getEffectiveRenderDistance() * 16,
@@ -178,7 +179,7 @@ public final class NightModeRenderer implements AutoCloseable {
     private static final class Data implements DynamicGpuDataStorage.DynamicGpuData {
         private final Matrix4f inverseViewProjection = new Matrix4f();
         private float x, y, z, depth, strength, exposure, tint, hue;
-        private float skyDarkness, fog, start, end, variation, zeroToOne;
+        private float skyDarkness, fog, start, end, variation, zeroToOne, aurora;
 
         @Override
         public void write(@NonNull ByteBuffer buffer) {
@@ -187,7 +188,7 @@ public final class NightModeRenderer implements AutoCloseable {
                 .putVec4(x, y, z, depth)
                 .putVec4(strength, exposure, tint, hue)
                 .putVec4(skyDarkness, fog, start, end)
-                .putVec4(variation, zeroToOne, 0, 0);
+                .putVec4(variation, zeroToOne, aurora, 0);
         }
     }
 }

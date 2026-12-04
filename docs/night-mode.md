@@ -2,8 +2,8 @@
 
 Render → **Night Mode** (`night-mode`, alias `nightmode`) now defaults to **Aurora**:
 a pink procedural sky, three animated aurora curtains, colored native skylight,
-uneven neutral-white distance fog, thin flowing item contours with sparse luminous
-cracks, and three drifting lights/trails around each held sword. The module itself
+uneven neutral-white distance fog, thin flowing item contours with a full-surface luminous
+crack network, and three drifting lights/trails around each held sword. The module itself
 remains disabled by default. **Classic** retains the original blue-violet grading.
 Neither mode changes server time, block-light levels or another module's saved settings.
 
@@ -17,7 +17,7 @@ Legacy GL calls are replaced by RenderPearl pipelines, explicit GLSL 330 inputs 
 uniform blocks. No dependency on a shader-pack loader is added.
 
 The final hand design follows the requested revision: **one physical pixel inward**,
-animated two-color flow and sparse hairline cracks. There is no mask dilation,
+animated two-color flow and a full-surface hairline crack network. There is no mask dilation,
 blurred outline, broad glow or uniform surface fill. The procedural cracks use
 separate projected item bounds for each hand; they are an artistic effect, not
 material damage or texture-space geometry. Sword wisps remain independently optional.
@@ -36,6 +36,7 @@ material damage or texture-space geometry. Sword wisps remain independently opti
 | Skylight tint | 0.3 | Changes native skylight color, scaled by strength; zero disables tint |
 | Aurora exposure | 0 | Independent exposure, leaving Classic settings intact |
 | Item glow / glow strength | On / 0.75 | Persisted keys for the thin flowing contour and sparse cracks |
+| Crack density | 1.5 | More thin flowing fractures; zero leaves only the contour |
 | Sword wisps | On | Three independent smooth random paths, not synchronized circles |
 | Trail lifetime | 0.35 s | Time-based fading, capped at 160 samples per light |
 | Atmosphere fog | On | Neutral-white distance fog |
@@ -63,7 +64,7 @@ in Aurora mode. New mode defaults to Aurora even for older configs without that 
   reversed-Z handling and the exact world projection including view bob/nausea.
 - Hand effects observe the actual prepared item vertex stream. Native hands draw
   once; captured item geometry is replayed into a native-resolution alpha/hand-ID
-  mask with its own depth, then a single contour/crack pass is composited. Entity
+  mask with its own depth, then a single contour/crack-network pass is composited. Entity
   model submits (including arms) are excluded; baked items and special item models
   are supported. Map-specific/custom feature renderers outside these paths may not
   receive the effect.
@@ -118,7 +119,65 @@ These are real Vulkan scene measurements, not a cross-hardware guarantee.
 The existing white-fog-only world fixture runs without `-AuroraCheck` in Classic mode.
 The historical measurements below describe earlier grading/fog revisions.
 
-## Current thin-contour revision measurements
+## Sky-coordinate and continuous-trail correction
+
+The previous sky integration used `MeshBuilder.vec3`, which automatically subtracts
+the camera X/Z while `Utils.rendering3D` is true. Feeding unit sky directions into
+that world-position API displaced the ribbons with player movement. The earlier
+fixed-location directional test did not detect this bug.
+
+Sky geometry now uses explicit local-coordinate writes, a translation-free camera
+rotation, and homogeneous direction vertices (`w=0`) at far depth. Normal world
+mesh writes keep their existing camera subtraction. The new fixture inspects the
+actual uploaded sky-direction bounds and compares frozen-animation captures at:
+
+- (0.5, 130, 0.5)
+- (8192.5, 90, -6143.5)
+- (-11999.5, 220, 9000.5)
+- (250000.5, 130, -249999.5)
+- (0.5, 512, 0.5)
+
+All four moved captures passed: no pixel in the 142,800-pixel upper-sky comparison
+region exceeded a total RGB difference of 3. Test-only camera locking isolates
+paired captures from desktop mouse input. `night-aurora-movement.ok` records the
+result, together with fast reversing turns and sword-swing captures.
+
+Wisp ribbons now share their edge vertices at joins. Two bounded corner-cutting
+passes round the sampled path; join extension is capped at 1.5 widths to prevent
+reversal spikes. Endpoints stay attached to the light heads. All layers still
+batch into the existing draw; there is no extra postprocessing or trail buffer.
+GPU raster tests cover right-angle turns, reversal, duplicate samples and join
+coverage. This revision passed 55 fog + 39 Aurora/GPU/motion assertions and the
+Vulkan world, lifecycle, four-direction and movement fixtures.
+
+The final requested item design is a fracture network across the whole surface,
+with a visible base line and brighter waves moving along it. Random cell exclusion
+has been removed. Density still adjusts network spacing; zero leaves the contour.
+Only the lines are colored, preserving material between them. The shader tests
+verify fracture coverage and unfilled material in all four regions of a full mask.
+Earlier sparse-crack descriptions and performance numbers below are historical.
+
+## Forward-view aurora visibility revision
+
+Lowered the three curtain rims to roughly 8–13 degrees above the horizon and
+widened each arc to 155–170 degrees with overlapping soft ends. A shared rotation
+keeps the azimuth coverage stable, and the ripple opacity no longer nearly vanishes.
+Aurora-mode sky haze now fades out near 9 degrees instead of extending to roughly
+24 degrees; Classic sky haze and opaque-terrain white fog keep their existing behavior.
+
+Crack density defaults to 1.5, with more active fracture cells and unchanged hairline
+width. The setting ranges from 0 (contour only) to 3. Geometry segment counts,
+render-pass counts and the nine-cell fracture search are unchanged; wider aurora
+coverage can still change fragment cost. Previous timings below are historical.
+
+This revision passed 55 fog GPU assertions plus 26 Aurora GPU/motion assertions,
+and the Vulkan world/lifecycle fixtures. A new default-fog test uses level pitch
+at yaw 0, 90, 180 and 270 degrees, comparing brightness-zero sky references against
+visible aurora. It requires at least 1,000 changed pixels in the forward upper sky;
+the four captures measured 38,753 / 62,626 / 55,271 / 49,244 pixels, respectively.
+Success is recorded in `night-aurora-visibility.ok`.
+
+## Earlier thin-contour revision measurements
 
 On the RTX 4070 SUPER, actual Vulkan captures passed the sky/light/item image
 assertions. The standalone GPU suites passed **46 fog + 23 Aurora/motion assertions**.

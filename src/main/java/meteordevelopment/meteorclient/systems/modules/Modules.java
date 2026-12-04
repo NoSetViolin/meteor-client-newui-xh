@@ -515,6 +515,7 @@ public class Modules extends System<Modules> {
         add(new Breadcrumbs());
         add(new BreakIndicators());
         add(new CameraTweaks());
+        add(new ThirdPersonPlus());
         add(new Chams());
         add(new CityESP());
         add(new EntityOwner());
